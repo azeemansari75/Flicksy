@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/BackendServices/" />
+  <Folder Name="/BackendServices/AuthService/">
+    <Project Path="BackendServices/AuthService/Auth.API/Auth.API.csproj" />
+    <Project Path="BackendServices/AuthService/Auth.Core/Auth.Core.csproj" />
+    <Project Path="BackendServices/AuthService/Auth.Infrastructure/Auth.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/BackendServices/MoviesService/">
+    <Project Path="BackendServices/MoviesService/Movies.API/Movies.API.csproj" />
+    <Project Path="BackendServices/MoviesService/Movies.BLL/Movies.BLL.csproj" />
+    <Project Path="BackendServices/MoviesService/Movies.DAL/Movies.DAL.csproj" />
+  </Folder>
+</Solution>
