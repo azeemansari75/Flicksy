@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Mvc;
+using Movies.API.ModelBinding;
 using Movies.BLL.DTOs;
+using Movies.BLL.DTOs.Requests;
 using Movies.BLL.Exceptions;
 using Movies.BLL.ServiceContracts;
-using Microsoft.AspNetCore.Mvc;
 
 namespace Movies.API.Controllers;
 
@@ -9,7 +11,6 @@ namespace Movies.API.Controllers;
 [ApiController]
 public class MoviesController : ControllerBase
 {
-    private const int MaxTmdbPage = 500;
     private readonly IMoviesService _moviesService;
 
     public MoviesController(IMoviesService moviesService)
@@ -19,98 +20,60 @@ public class MoviesController : ControllerBase
 
     [HttpGet("search")]
     [ProducesResponseType(typeof(PagedMoviesResponseDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Search(
-        [FromQuery] string? query,
-        [FromQuery] int? page,
-        [FromQuery] string? language,
+        [FromQuery] SearchMoviesRequestDto request,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(query))
-        {
-            return BadRequest(new { message = "Query parameter 'query' is required." });
-        }
-
-        if (!IsValidPage(page))
-        {
-            return BadRequest(new { message = $"Query parameter 'page' must be between 1 and {MaxTmdbPage}." });
-        }
-
         return await ExecuteTmdbAsync(
-            () => _moviesService.SearchMoviesAsync(query, page, language, cancellationToken));
+            () => _moviesService.SearchMoviesAsync(request.Query!, request.Page, request.Language, cancellationToken));
     }
 
     [HttpGet("popular")]
     [ProducesResponseType(typeof(PagedMoviesResponseDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Popular(
-        [FromQuery] int? page,
-        [FromQuery] string? language,
+        [FromQuery] PagedMoviesRequestDto request,
         CancellationToken cancellationToken)
     {
-        if (!IsValidPage(page))
-        {
-            return BadRequest(new { message = $"Query parameter 'page' must be between 1 and {MaxTmdbPage}." });
-        }
-
         return await ExecuteTmdbAsync(
-            () => _moviesService.GetPopularMoviesAsync(page, language, cancellationToken));
+            () => _moviesService.GetPopularMoviesAsync(request.Page, request.Language, cancellationToken));
     }
 
     [HttpGet("upcoming")]
     [ProducesResponseType(typeof(PagedMoviesResponseDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Upcoming(
-        [FromQuery] int? page,
-        [FromQuery] string? language,
+        [FromQuery] PagedMoviesRequestDto request,
         CancellationToken cancellationToken)
     {
-        if (!IsValidPage(page))
-        {
-            return BadRequest(new { message = $"Query parameter 'page' must be between 1 and {MaxTmdbPage}." });
-        }
-
         return await ExecuteTmdbAsync(
-            () => _moviesService.GetUpcomingMoviesAsync(page, language, cancellationToken));
+            () => _moviesService.GetUpcomingMoviesAsync(request.Page, request.Language, cancellationToken));
     }
 
     [HttpGet("{tmdbMovieId:int}")]
     [ProducesResponseType(typeof(MovieDetailsDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(
-        int tmdbMovieId,
-        [FromQuery] string? language,
+        [ModelBinder(BinderType = typeof(MovieRequestModelBinder))] MovieRequestDto request,
         CancellationToken cancellationToken)
     {
-        if (tmdbMovieId <= 0)
-        {
-            return BadRequest(new { message = "TMDB movie ID must be greater than zero." });
-        }
-
         return await ExecuteTmdbAsync(
-            () => _moviesService.GetMovieDetailsAsync(tmdbMovieId, language, cancellationToken));
+            () => _moviesService.GetMovieDetailsAsync(request.TmdbMovieId, request.Language, cancellationToken));
     }
 
     [HttpGet("{tmdbMovieId:int}/videos")]
     [ProducesResponseType(typeof(IReadOnlyList<MovieVideoDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetVideos(
-        int tmdbMovieId,
-        [FromQuery] string? language,
+        [ModelBinder(BinderType = typeof(MovieRequestModelBinder))] MovieRequestDto request,
         CancellationToken cancellationToken)
     {
-        if (tmdbMovieId <= 0)
-        {
-            return BadRequest(new { message = "TMDB movie ID must be greater than zero." });
-        }
-
         return await ExecuteTmdbAsync(
-            () => _moviesService.GetMovieVideosAsync(tmdbMovieId, language, cancellationToken));
+            () => _moviesService.GetMovieVideosAsync(request.TmdbMovieId, request.Language, cancellationToken));
     }
-
-    private static bool IsValidPage(int? page) => !page.HasValue || (page.Value >= 1 && page.Value <= MaxTmdbPage);
 
     private async Task<IActionResult> ExecuteTmdbAsync<T>(Func<Task<T>> operation)
     {

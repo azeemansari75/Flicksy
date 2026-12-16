@@ -1,4 +1,5 @@
 using Auth.API.Configuration;
+using Auth.API.Filters;
 using Auth.Core;
 using Auth.Core.Configuration;
 using Auth.Core.Mapping;
@@ -8,7 +9,10 @@ using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+{
+    options.Filters.Add<FluentValidationActionFilter>();
+});
 builder.Services.AddCore(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddAutoMapper(typeof(AuthMappingProfile).Assembly);

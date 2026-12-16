@@ -25,11 +25,6 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Register([FromBody] RegisterRequestDto request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
-        {
-            return BadRequest(new { message = "Email and password are required." });
-        }
-
         RegisterResult result = await _authService.RegisterAsync(request, cancellationToken);
 
         if (result.IsDuplicateEmail)
@@ -51,11 +46,6 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
-        {
-            return BadRequest(new { message = "Email and password are required." });
-        }
-
         LoginResult result = await _authService.LoginAsync(request, cancellationToken);
 
         if (!result.Succeeded || result.Response is null)

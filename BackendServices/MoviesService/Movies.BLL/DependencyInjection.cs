@@ -1,10 +1,12 @@
 using System.Net.Http.Headers;
+using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Movies.BLL.Configuration;
 using Movies.BLL.ServiceContracts;
 using Movies.BLL.Services;
+using Movies.BLL.Validators;
 
 namespace Movies.BLL;
 
@@ -34,6 +36,7 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IMoviesService, Services.MoviesService>();
+        services.AddValidatorsFromAssemblyContaining<SearchMoviesRequestValidator>();
 
         return services;
     }
