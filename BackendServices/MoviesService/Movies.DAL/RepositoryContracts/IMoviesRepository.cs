@@ -10,5 +10,9 @@ public interface IMoviesRepository
 
     Task<Movie> AddAsync(Movie movie, CancellationToken cancellationToken = default);
 
+    Task<Movie> GetOrCreateAsync(Movie movie, CancellationToken cancellationToken = default);
+
+    Task<Movie> GetOrCreateByTmdbMovieIdAsync(int tmdbMovieId, CancellationToken cancellationToken = default);
+
     Task<bool> DeleteAsync(Guid movieRecordId, CancellationToken cancellationToken = default);
 }

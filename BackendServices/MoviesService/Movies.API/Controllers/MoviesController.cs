@@ -10,11 +10,11 @@ namespace Movies.API.Controllers;
 public class MoviesController : ControllerBase
 {
     private const int MaxTmdbPage = 500;
-    private readonly ITmdbService _tmdbService;
+    private readonly IMoviesService _moviesService;
 
-    public MoviesController(ITmdbService tmdbService)
+    public MoviesController(IMoviesService moviesService)
     {
-        _tmdbService = tmdbService;
+        _moviesService = moviesService;
     }
 
     [HttpGet("search")]
@@ -37,7 +37,7 @@ public class MoviesController : ControllerBase
         }
 
         return await ExecuteTmdbAsync(
-            () => _tmdbService.SearchMoviesAsync(query, page, language, cancellationToken));
+            () => _moviesService.SearchMoviesAsync(query, page, language, cancellationToken));
     }
 
     [HttpGet("popular")]
@@ -54,7 +54,7 @@ public class MoviesController : ControllerBase
         }
 
         return await ExecuteTmdbAsync(
-            () => _tmdbService.GetPopularMoviesAsync(page, language, cancellationToken));
+            () => _moviesService.GetPopularMoviesAsync(page, language, cancellationToken));
     }
 
     [HttpGet("upcoming")]
@@ -71,7 +71,7 @@ public class MoviesController : ControllerBase
         }
 
         return await ExecuteTmdbAsync(
-            () => _tmdbService.GetUpcomingMoviesAsync(page, language, cancellationToken));
+            () => _moviesService.GetUpcomingMoviesAsync(page, language, cancellationToken));
     }
 
     [HttpGet("{tmdbMovieId:int}")]
@@ -89,7 +89,7 @@ public class MoviesController : ControllerBase
         }
 
         return await ExecuteTmdbAsync(
-            () => _tmdbService.GetMovieDetailsAsync(tmdbMovieId, language, cancellationToken));
+            () => _moviesService.GetMovieDetailsAsync(tmdbMovieId, language, cancellationToken));
     }
 
     private static bool IsValidPage(int? page) => !page.HasValue || (page.Value >= 1 && page.Value <= MaxTmdbPage);

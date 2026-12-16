@@ -33,6 +33,8 @@ public static class DependencyInjection
             client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         });
 
+        services.AddScoped<IMoviesService, Services.MoviesService>();
+
         return services;
     }
 }
