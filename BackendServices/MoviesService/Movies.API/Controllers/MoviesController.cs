@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using Movies.API.ModelBinding;
 using Movies.BLL.DTOs;
 using Movies.BLL.DTOs.Requests;
-using Movies.BLL.Exceptions;
 using Movies.BLL.ServiceContracts;
 
 namespace Movies.API.Controllers;
@@ -25,8 +24,13 @@ public class MoviesController : ControllerBase
         [FromQuery] SearchMoviesRequestDto request,
         CancellationToken cancellationToken)
     {
-        return await ExecuteTmdbAsync(
-            () => _moviesService.SearchMoviesAsync(request.Query!, request.Page, request.Language, cancellationToken));
+        PagedMoviesResponseDto result = await _moviesService.SearchMoviesAsync(
+            request.Query!,
+            request.Page,
+            request.Language,
+            cancellationToken);
+
+        return Ok(result);
     }
 
     [HttpGet("popular")]
@@ -36,8 +40,12 @@ public class MoviesController : ControllerBase
         [FromQuery] PagedMoviesRequestDto request,
         CancellationToken cancellationToken)
     {
-        return await ExecuteTmdbAsync(
-            () => _moviesService.GetPopularMoviesAsync(request.Page, request.Language, cancellationToken));
+        PagedMoviesResponseDto result = await _moviesService.GetPopularMoviesAsync(
+            request.Page,
+            request.Language,
+            cancellationToken);
+
+        return Ok(result);
     }
 
     [HttpGet("upcoming")]
@@ -47,8 +55,12 @@ public class MoviesController : ControllerBase
         [FromQuery] PagedMoviesRequestDto request,
         CancellationToken cancellationToken)
     {
-        return await ExecuteTmdbAsync(
-            () => _moviesService.GetUpcomingMoviesAsync(request.Page, request.Language, cancellationToken));
+        PagedMoviesResponseDto result = await _moviesService.GetUpcomingMoviesAsync(
+            request.Page,
+            request.Language,
+            cancellationToken);
+
+        return Ok(result);
     }
 
     [HttpGet("{tmdbMovieId:int}")]
@@ -59,8 +71,12 @@ public class MoviesController : ControllerBase
         [ModelBinder(BinderType = typeof(MovieRequestModelBinder))] MovieRequestDto request,
         CancellationToken cancellationToken)
     {
-        return await ExecuteTmdbAsync(
-            () => _moviesService.GetMovieDetailsAsync(request.TmdbMovieId, request.Language, cancellationToken));
+        MovieDetailsDto result = await _moviesService.GetMovieDetailsAsync(
+            request.TmdbMovieId,
+            request.Language,
+            cancellationToken);
+
+        return Ok(result);
     }
 
     [HttpGet("{tmdbMovieId:int}/videos")]
@@ -71,30 +87,11 @@ public class MoviesController : ControllerBase
         [ModelBinder(BinderType = typeof(MovieRequestModelBinder))] MovieRequestDto request,
         CancellationToken cancellationToken)
     {
-        return await ExecuteTmdbAsync(
-            () => _moviesService.GetMovieVideosAsync(request.TmdbMovieId, request.Language, cancellationToken));
-    }
+        IReadOnlyList<MovieVideoDto> result = await _moviesService.GetMovieVideosAsync(
+            request.TmdbMovieId,
+            request.Language,
+            cancellationToken);
 
-    private async Task<IActionResult> ExecuteTmdbAsync<T>(Func<Task<T>> operation)
-    {
-        try
-        {
-            T result = await operation();
-            return Ok(result);
-        }
-        catch (TmdbApiException ex)
-        {
-            int statusCode = ex.ErrorKind switch
-            {
-                TmdbErrorKind.NotFound => StatusCodes.Status404NotFound,
-                TmdbErrorKind.RateLimited => StatusCodes.Status429TooManyRequests,
-                TmdbErrorKind.ConfigurationMissing => StatusCodes.Status503ServiceUnavailable,
-                TmdbErrorKind.NetworkError => StatusCodes.Status503ServiceUnavailable,
-                TmdbErrorKind.Timeout => StatusCodes.Status504GatewayTimeout,
-                _ => StatusCodes.Status502BadGateway
-            };
-
-            return StatusCode(statusCode, new { message = ex.Message });
-        }
+        return Ok(result);
     }
 }
