@@ -41,4 +41,25 @@ public class AuthController : ControllerBase
 
         return StatusCode(StatusCodes.Status201Created, result.User);
     }
+
+    [HttpPost("login")]
+    [ProducesResponseType(typeof(UserResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Login([FromBody] LoginRequestDto request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
+        {
+            return BadRequest(new { message = "Email and password are required." });
+        }
+
+        LoginResult result = await _authService.LoginAsync(request, cancellationToken);
+
+        if (!result.Succeeded || result.User is null)
+        {
+            return Unauthorized(new { message = result.ErrorMessage ?? "Invalid email or password." });
+        }
+
+        return Ok(result.User);
+    }
 }

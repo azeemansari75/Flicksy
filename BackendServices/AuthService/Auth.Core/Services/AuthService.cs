@@ -29,7 +29,7 @@ public class AuthService : IAuthService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        string normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        string normalizedEmail = NormalizeEmail(request.Email);
 
         ApplicationUser? existingUser = await _usersRepository.GetUserByEmailAsync(normalizedEmail, cancellationToken);
         if (existingUser is not null)
@@ -62,4 +62,38 @@ public class AuthService : IAuthService
 
         return RegisterResult.Success(responseDto);
     }
+
+    public async Task<LoginResult> LoginAsync(LoginRequestDto request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
+        {
+            return LoginResult.Failure();
+        }
+
+        string normalizedEmail = NormalizeEmail(request.Email);
+
+        ApplicationUser? user = await _usersRepository.GetUserByEmailAsync(normalizedEmail, cancellationToken);
+        if (user is null)
+        {
+            return LoginResult.Failure();
+        }
+
+        PasswordVerificationResult verificationResult = _passwordHasher.VerifyHashedPassword(
+            user,
+            user.PasswordHash,
+            request.Password);
+
+        if (verificationResult == PasswordVerificationResult.Failed)
+        {
+            return LoginResult.Failure();
+        }
+
+        UserResponseDto responseDto = _mapper.Map<UserResponseDto>(user);
+
+        return LoginResult.Success(responseDto);
+    }
+
+    private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 }
