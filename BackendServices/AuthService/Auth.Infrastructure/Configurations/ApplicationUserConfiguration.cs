@@ -8,7 +8,7 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
 {
     public void Configure(EntityTypeBuilder<ApplicationUser> builder)
     {
-        builder.ToTable("Users");
+        builder.ToTable("FlicksyUsers");
 
         builder.HasKey(u => u.UserId);
 

@@ -12,11 +12,7 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<ApplicationUser> Users => Set<ApplicationUser>();
 
-    public DbSet<Movie> Movies => Set<Movie>();
-
-    public DbSet<WatchlistItem> WatchlistItems => Set<WatchlistItem>();
-
-    public DbSet<WatchHistory> WatchHistory => Set<WatchHistory>();
+    public DbSet<UserMovie> UserMovies => Set<UserMovie>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

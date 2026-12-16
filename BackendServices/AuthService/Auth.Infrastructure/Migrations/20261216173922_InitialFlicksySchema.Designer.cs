@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Auth.Infrastructure.Migrations;
 
 [DbContext(typeof(ApplicationDbContext))]
-[Migration("20261215153647_InitialAuthSchema")]
-partial class _20261215153647_InitialAuthSchema
+[Migration("20261216173922_InitialFlicksySchema")]
+partial class _20261216173922_InitialFlicksySchema
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -41,79 +41,64 @@ partial class _20261215153647_InitialAuthSchema
 
                 b.Property<string>("PasswordHash")
                     .IsRequired()
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
 
                 b.Property<string>("PersonName")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.HasKey("UserId");
 
                 b.HasIndex("Email")
                     .IsUnique();
 
-                b.ToTable("Users");
+                b.ToTable("FlicksyUsers");
             });
 
-        modelBuilder.Entity("Auth.Core.Entities.WatchHistory", b =>
+        modelBuilder.Entity("Auth.Core.Entities.UserMovie", b =>
             {
-                b.Property<Guid>("HistoryId")
+                b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
-                b.Property<int>("TMDBMovieId")
-                    .HasColumnType("int");
-
-                b.Property<Guid>("UserId")
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTime>("WatchedAt")
-                    .HasColumnType("datetime2");
-
-                b.HasKey("HistoryId");
-
-                b.HasIndex("UserId");
-
-                b.ToTable("WatchHistory");
-            });
-
-        modelBuilder.Entity("Auth.Core.Entities.WatchlistItem", b =>
-            {
-                b.Property<Guid>("WatchlistItemId")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uniqueidentifier");
-
-                b.Property<DateTime>("AddedAt")
+                b.Property<DateTime?>("AddedAt")
                     .HasColumnType("datetime2");
 
                 b.Property<int>("TMDBMovieId")
                     .HasColumnType("int");
 
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
                 b.Property<Guid>("UserId")
                     .HasColumnType("uniqueidentifier");
 
-                b.HasKey("WatchlistItemId");
+                b.Property<DateTime?>("WatchedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("Id");
 
                 b.HasIndex("UserId", "TMDBMovieId")
-                    .IsUnique();
+                    .IsUnique()
+                    .HasDatabaseName("IX_FlicksyMovies_UserId_TMDBMovieId_Watchlist")
+                    .HasFilter("[Type] = 'Watchlist'");
 
-                b.ToTable("WatchlistItems");
+                b.HasIndex("UserId", "Type")
+                    .HasDatabaseName("IX_FlicksyMovies_UserId_Type");
+
+                b.ToTable("FlicksyMovies", t =>
+                    {
+                        t.HasCheckConstraint("CK_FlicksyMovies_Type", "[Type] IN ('Watchlist', 'History')");
+                    });
             });
 
-        modelBuilder.Entity("Auth.Core.Entities.WatchHistory", b =>
+        modelBuilder.Entity("Auth.Core.Entities.UserMovie", b =>
             {
                 b.HasOne("Auth.Core.Entities.ApplicationUser", "ApplicationUser")
-                    .WithMany("WatchHistory")
-                    .HasForeignKey("UserId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
-
-                b.Navigation("ApplicationUser");
-            });
-
-        modelBuilder.Entity("Auth.Core.Entities.WatchlistItem", b =>
-            {
-                b.HasOne("Auth.Core.Entities.ApplicationUser", "ApplicationUser")
-                    .WithMany("WatchlistItems")
+                    .WithMany("UserMovies")
                     .HasForeignKey("UserId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
@@ -123,9 +108,7 @@ partial class _20261215153647_InitialAuthSchema
 
         modelBuilder.Entity("Auth.Core.Entities.ApplicationUser", b =>
             {
-                b.Navigation("WatchHistory");
-
-                b.Navigation("WatchlistItems");
+                b.Navigation("UserMovies");
             });
 #pragma warning restore 612, 618
     }

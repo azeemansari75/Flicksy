@@ -1,25 +1,15 @@
-using AutoMapper;
 using Movies.BLL.DTOs;
 using Movies.BLL.ServiceContracts;
-using Movies.DAL.Entities;
-using Movies.DAL.RepositoryContracts;
 
 namespace Movies.BLL.Services;
 
 public class MoviesService : IMoviesService
 {
     private readonly ITmdbService _tmdbService;
-    private readonly IMoviesRepository _moviesRepository;
-    private readonly IMapper _mapper;
 
-    public MoviesService(
-        ITmdbService tmdbService,
-        IMoviesRepository moviesRepository,
-        IMapper mapper)
+    public MoviesService(ITmdbService tmdbService)
     {
         _tmdbService = tmdbService;
-        _moviesRepository = moviesRepository;
-        _mapper = mapper;
     }
 
     public Task<PagedMoviesResponseDto> SearchMoviesAsync(
@@ -47,16 +37,11 @@ public class MoviesService : IMoviesService
         return _tmdbService.GetUpcomingMoviesAsync(page, language, cancellationToken);
     }
 
-    public async Task<MovieDetailsDto> GetMovieDetailsAsync(
+    public Task<MovieDetailsDto> GetMovieDetailsAsync(
         int tmdbMovieId,
         string? language = null,
         CancellationToken cancellationToken = default)
     {
-        MovieDetailsDto details = await _tmdbService.GetMovieDetailsAsync(tmdbMovieId, language, cancellationToken);
-
-        Movie movieIdentity = _mapper.Map<Movie>(details);
-        await _moviesRepository.GetOrCreateAsync(movieIdentity, cancellationToken);
-
-        return details;
+        return _tmdbService.GetMovieDetailsAsync(tmdbMovieId, language, cancellationToken);
     }
 }

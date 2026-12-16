@@ -12,7 +12,5 @@ public class ApplicationUser
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    public ICollection<WatchlistItem> WatchlistItems { get; set; } = new List<WatchlistItem>();
-
-    public ICollection<WatchHistory> WatchHistory { get; set; } = new List<WatchHistory>();
+    public ICollection<UserMovie> UserMovies { get; set; } = new List<UserMovie>();
 }
