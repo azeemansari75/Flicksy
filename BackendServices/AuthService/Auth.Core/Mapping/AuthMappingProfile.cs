@@ -9,5 +9,9 @@ public class AuthMappingProfile : Profile
     public AuthMappingProfile()
     {
         CreateMap<ApplicationUser, UserResponseDto>();
+
+        CreateMap<UserMovie, WatchlistItemResponseDto>()
+            .ForMember(dest => dest.TmdbMovieId, opt => opt.MapFrom(src => src.TMDBMovieId))
+            .ForMember(dest => dest.AddedAt, opt => opt.MapFrom(src => src.AddedAt ?? DateTime.UtcNow));
     }
 }

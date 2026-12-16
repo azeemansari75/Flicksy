@@ -1,6 +1,8 @@
 using Auth.Core.Entities;
+using Auth.Core.Exceptions;
 using Auth.Core.RepositoryContracts;
 using Auth.Infrastructure.Context;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Auth.Infrastructure.Repositories;
@@ -42,8 +44,25 @@ public class UserMoviesRepository : IUserMoviesRepository
         }
 
         await _dbContext.UserMovies.AddAsync(userMovie, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsUniqueWatchlistViolation(ex))
+        {
+            _dbContext.Entry(userMovie).State = EntityState.Detached;
+            throw new DuplicateWatchlistItemException(userMovie.TMDBMovieId, ex);
+        }
+
         return userMovie;
+    }
+
+    private static bool IsUniqueWatchlistViolation(DbUpdateException exception)
+    {
+        return exception.InnerException is SqlException sqlException
+            && (sqlException.Number == 2601 || sqlException.Number == 2627)
+            && sqlException.Message.Contains("IX_FlicksyMovies_UserId_TMDBMovieId_Watchlist", StringComparison.OrdinalIgnoreCase);
     }
 
     public async Task<IReadOnlyList<UserMovie>> GetByUserIdAndTypeAsync(

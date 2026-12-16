@@ -33,6 +33,7 @@ public static class DependencyInjection
         services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IPasswordHasher<ApplicationUser>, PasswordHasher<ApplicationUser>>();
         services.AddScoped<IAuthService, Services.AuthService>();
+        services.AddScoped<IWatchlistService, WatchlistService>();
 
         return services;
     }
