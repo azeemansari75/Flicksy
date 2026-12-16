@@ -12,6 +12,12 @@ public class AuthMappingProfile : Profile
 
         CreateMap<UserMovie, WatchlistItemResponseDto>()
             .ForMember(dest => dest.TmdbMovieId, opt => opt.MapFrom(src => src.TMDBMovieId))
-            .ForMember(dest => dest.AddedAt, opt => opt.MapFrom(src => src.AddedAt ?? DateTime.UtcNow));
+            .ForMember(dest => dest.AddedAt, opt => opt.MapFrom(src => GetRequiredAddedAt(src)));
+    }
+
+    private static DateTime GetRequiredAddedAt(UserMovie source)
+    {
+        return source.AddedAt ?? throw new InvalidOperationException(
+            $"Watchlist item '{source.Id}' has an unexpected null AddedAt value.");
     }
 }
