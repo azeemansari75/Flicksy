@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Movies.BLL.Configuration;
@@ -69,6 +70,27 @@ public class TmdbService : ITmdbService
         string? language = null,
         CancellationToken cancellationToken = default)
     {
+        Dictionary<string, string?> queryParams = BuildMovieQueryParams(tmdbMovieId, language);
+        return GetFromTmdbAsync<MovieDetailsDto>($"movie/{tmdbMovieId}", queryParams, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<MovieVideoDto>> GetMovieVideosAsync(
+        int tmdbMovieId,
+        string? language = null,
+        CancellationToken cancellationToken = default)
+    {
+        Dictionary<string, string?> queryParams = BuildMovieQueryParams(tmdbMovieId, language);
+
+        TmdbVideosResponse response = await GetFromTmdbAsync<TmdbVideosResponse>(
+            $"movie/{tmdbMovieId}/videos",
+            queryParams,
+            cancellationToken);
+
+        return response.Results ?? Array.Empty<MovieVideoDto>();
+    }
+
+    private static Dictionary<string, string?> BuildMovieQueryParams(int tmdbMovieId, string? language)
+    {
         if (tmdbMovieId <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(tmdbMovieId), "TMDB movie ID must be greater than zero.");
@@ -80,7 +102,13 @@ public class TmdbService : ITmdbService
             queryParams["language"] = language.Trim();
         }
 
-        return GetFromTmdbAsync<MovieDetailsDto>($"movie/{tmdbMovieId}", queryParams, cancellationToken);
+        return queryParams;
+    }
+
+    private sealed class TmdbVideosResponse
+    {
+        [JsonPropertyName("results")]
+        public IReadOnlyList<MovieVideoDto>? Results { get; set; }
     }
 
     private static Dictionary<string, string?> BuildPagedQueryParams(int? page, string? language)

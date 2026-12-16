@@ -44,4 +44,12 @@ public class MoviesService : IMoviesService
     {
         return _tmdbService.GetMovieDetailsAsync(tmdbMovieId, language, cancellationToken);
     }
+
+    public Task<IReadOnlyList<MovieVideoDto>> GetMovieVideosAsync(
+        int tmdbMovieId,
+        string? language = null,
+        CancellationToken cancellationToken = default)
+    {
+        return _tmdbService.GetMovieVideosAsync(tmdbMovieId, language, cancellationToken);
+    }
 }

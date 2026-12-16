@@ -92,6 +92,24 @@ public class MoviesController : ControllerBase
             () => _moviesService.GetMovieDetailsAsync(tmdbMovieId, language, cancellationToken));
     }
 
+    [HttpGet("{tmdbMovieId:int}/videos")]
+    [ProducesResponseType(typeof(IReadOnlyList<MovieVideoDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetVideos(
+        int tmdbMovieId,
+        [FromQuery] string? language,
+        CancellationToken cancellationToken)
+    {
+        if (tmdbMovieId <= 0)
+        {
+            return BadRequest(new { message = "TMDB movie ID must be greater than zero." });
+        }
+
+        return await ExecuteTmdbAsync(
+            () => _moviesService.GetMovieVideosAsync(tmdbMovieId, language, cancellationToken));
+    }
+
     private static bool IsValidPage(int? page) => !page.HasValue || (page.Value >= 1 && page.Value <= MaxTmdbPage);
 
     private async Task<IActionResult> ExecuteTmdbAsync<T>(Func<Task<T>> operation)

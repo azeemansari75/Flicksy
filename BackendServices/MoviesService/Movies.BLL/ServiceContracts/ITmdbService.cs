@@ -24,4 +24,9 @@ public interface ITmdbService
         int tmdbMovieId,
         string? language = null,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<MovieVideoDto>> GetMovieVideosAsync(
+        int tmdbMovieId,
+        string? language = null,
+        CancellationToken cancellationToken = default);
 }
