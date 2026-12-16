@@ -6,10 +6,14 @@ namespace Movies.API.ExceptionHandling;
 
 public sealed class GlobalExceptionHandler : IExceptionHandler
 {
+    private readonly IProblemDetailsService _problemDetailsService;
     private readonly ILogger<GlobalExceptionHandler> _logger;
 
-    public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger)
+    public GlobalExceptionHandler(
+        IProblemDetailsService problemDetailsService,
+        ILogger<GlobalExceptionHandler> logger)
     {
+        _problemDetailsService = problemDetailsService;
         _logger = logger;
     }
 
@@ -57,9 +61,12 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         problemDetails.Extensions["message"] = message;
 
         httpContext.Response.StatusCode = statusCode;
-        await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
-
-        return true;
+        return await _problemDetailsService.TryWriteAsync(new ProblemDetailsContext
+        {
+            HttpContext = httpContext,
+            Exception = exception,
+            ProblemDetails = problemDetails
+        });
     }
 
     private (int StatusCode, string Title, string Message) MapException(HttpContext httpContext, Exception exception)
