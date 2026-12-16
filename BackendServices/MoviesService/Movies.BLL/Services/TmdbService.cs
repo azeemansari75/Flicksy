@@ -1,0 +1,239 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Movies.BLL.Configuration;
+using Movies.BLL.DTOs;
+using Movies.BLL.Exceptions;
+using Movies.BLL.ServiceContracts;
+
+namespace Movies.BLL.Services;
+
+public class TmdbService : ITmdbService
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private readonly HttpClient _httpClient;
+    private readonly TmdbOptions _options;
+    private readonly ILogger<TmdbService> _logger;
+
+    public TmdbService(
+        HttpClient httpClient,
+        IOptions<TmdbOptions> options,
+        ILogger<TmdbService> logger)
+    {
+        _httpClient = httpClient;
+        _options = options.Value;
+        _logger = logger;
+    }
+
+    public Task<PagedMoviesResponseDto> SearchMoviesAsync(
+        string query,
+        int? page = null,
+        string? language = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            throw new ArgumentException("Search query cannot be empty.", nameof(query));
+        }
+
+        Dictionary<string, string?> queryParams = BuildPagedQueryParams(page, language);
+        queryParams["query"] = query.Trim();
+
+        return GetFromTmdbAsync<PagedMoviesResponseDto>("search/movie", queryParams, cancellationToken);
+    }
+
+    public Task<PagedMoviesResponseDto> GetPopularMoviesAsync(
+        int? page = null,
+        string? language = null,
+        CancellationToken cancellationToken = default)
+    {
+        Dictionary<string, string?> queryParams = BuildPagedQueryParams(page, language);
+        return GetFromTmdbAsync<PagedMoviesResponseDto>("movie/popular", queryParams, cancellationToken);
+    }
+
+    public Task<PagedMoviesResponseDto> GetUpcomingMoviesAsync(
+        int? page = null,
+        string? language = null,
+        CancellationToken cancellationToken = default)
+    {
+        Dictionary<string, string?> queryParams = BuildPagedQueryParams(page, language);
+        return GetFromTmdbAsync<PagedMoviesResponseDto>("movie/upcoming", queryParams, cancellationToken);
+    }
+
+    public Task<MovieDetailsDto> GetMovieDetailsAsync(
+        int tmdbMovieId,
+        string? language = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (tmdbMovieId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(tmdbMovieId), "TMDB movie ID must be greater than zero.");
+        }
+
+        Dictionary<string, string?> queryParams = new();
+        if (!string.IsNullOrWhiteSpace(language))
+        {
+            queryParams["language"] = language.Trim();
+        }
+
+        return GetFromTmdbAsync<MovieDetailsDto>($"movie/{tmdbMovieId}", queryParams, cancellationToken);
+    }
+
+    private static Dictionary<string, string?> BuildPagedQueryParams(int? page, string? language)
+    {
+        Dictionary<string, string?> queryParams = new();
+
+        if (page.HasValue)
+        {
+            queryParams["page"] = page.Value.ToString();
+        }
+
+        if (!string.IsNullOrWhiteSpace(language))
+        {
+            queryParams["language"] = language.Trim();
+        }
+
+        return queryParams;
+    }
+
+    private async Task<TResponse> GetFromTmdbAsync<TResponse>(
+        string relativeEndpoint,
+        IReadOnlyDictionary<string, string?> queryParams,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(_options.ApiKey))
+        {
+            _logger.LogWarning("TMDB request aborted for {Endpoint}: TMDB:ApiKey is missing.", relativeEndpoint);
+            throw new TmdbApiException(
+                TmdbErrorKind.ConfigurationMissing,
+                "TMDB API key is not configured.");
+        }
+
+        string requestUri = BuildRequestUri(relativeEndpoint, queryParams, _options.ApiKey.Trim());
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await _httpClient.GetAsync(
+                requestUri,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogInformation("TMDB request cancelled by caller for {Endpoint}.", relativeEndpoint);
+            throw;
+        }
+        catch (OperationCanceledException ex)
+        {
+            _logger.LogWarning("TMDB request timed out for {Endpoint}.", relativeEndpoint);
+            throw new TmdbApiException(
+                TmdbErrorKind.Timeout,
+                "The request to TMDB timed out.",
+                innerException: ex);
+        }
+        catch (HttpRequestException ex)
+        {
+            _logger.LogError(
+                "TMDB network failure for {Endpoint}. HttpRequestError={ErrorType}",
+                relativeEndpoint,
+                ex.HttpRequestError);
+            throw new TmdbApiException(
+                TmdbErrorKind.NetworkError,
+                "Unable to communicate with TMDB service.",
+                innerException: ex);
+        }
+
+        using (response)
+        {
+            if (!response.IsSuccessStatusCode)
+            {
+                throw CreateExceptionForStatusCode(relativeEndpoint, response.StatusCode);
+            }
+
+            try
+            {
+                TResponse? payload = await response.Content.ReadFromJsonAsync<TResponse>(JsonOptions, cancellationToken);
+                if (payload is null)
+                {
+                    _logger.LogWarning("TMDB returned null JSON payload for {Endpoint}.", relativeEndpoint);
+                    throw new TmdbApiException(
+                        TmdbErrorKind.DeserializationError,
+                        "TMDB returned an empty response.");
+                }
+
+                return payload;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex) when (ex is JsonException or NotSupportedException)
+            {
+                _logger.LogError(ex, "Failed to deserialize TMDB JSON response for {Endpoint}.", relativeEndpoint);
+                throw new TmdbApiException(
+                    TmdbErrorKind.DeserializationError,
+                    "Failed to deserialize response from TMDB.",
+                    innerException: ex);
+            }
+        }
+    }
+
+    private TmdbApiException CreateExceptionForStatusCode(string relativeEndpoint, HttpStatusCode statusCode)
+    {
+        int code = (int)statusCode;
+        _logger.LogWarning("TMDB returned status {StatusCode} for {Endpoint}.", code, relativeEndpoint);
+
+        return statusCode switch
+        {
+            HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => new TmdbApiException(
+                TmdbErrorKind.InvalidApiKey,
+                "TMDB authentication failed. Please check the configured TMDB API key.",
+                code),
+            HttpStatusCode.NotFound => new TmdbApiException(
+                TmdbErrorKind.NotFound,
+                "The requested movie resource was not found on TMDB.",
+                code),
+            HttpStatusCode.TooManyRequests => new TmdbApiException(
+                TmdbErrorKind.RateLimited,
+                "TMDB rate limit exceeded. Please try again later.",
+                code),
+            _ when code >= 500 => new TmdbApiException(
+                TmdbErrorKind.UpstreamServerError,
+                "TMDB service is currently experiencing server errors.",
+                code),
+            _ => new TmdbApiException(
+                TmdbErrorKind.UpstreamError,
+                "TMDB rejected the request.",
+                code)
+        };
+    }
+
+    private static string BuildRequestUri(
+        string relativeEndpoint,
+        IReadOnlyDictionary<string, string?> queryParams,
+        string apiKey)
+    {
+        StringBuilder sb = new(relativeEndpoint);
+        sb.Append("?api_key=").Append(Uri.EscapeDataString(apiKey));
+
+        foreach (KeyValuePair<string, string?> pair in queryParams)
+        {
+            if (string.IsNullOrWhiteSpace(pair.Value))
+            {
+                continue;
+            }
+
+            sb.Append('&')
+              .Append(Uri.EscapeDataString(pair.Key))
+              .Append('=')
+              .Append(Uri.EscapeDataString(pair.Value));
+        }
+
+        return sb.ToString();
+    }
+}
