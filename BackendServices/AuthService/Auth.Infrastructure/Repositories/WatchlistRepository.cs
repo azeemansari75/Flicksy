@@ -18,6 +18,7 @@ public class WatchlistRepository : IWatchlistRepository
     {
         return await _dbContext.WatchlistItems
             .AsNoTracking()
+            .Include(w => w.Movie)
             .Where(w => w.UserId == userId)
             .OrderByDescending(w => w.AddedAt)
             .ToListAsync(cancellationToken);
@@ -27,6 +28,7 @@ public class WatchlistRepository : IWatchlistRepository
     {
         return await _dbContext.WatchlistItems
             .AsNoTracking()
+            .Include(w => w.Movie)
             .FirstOrDefaultAsync(w => w.UserId == userId && w.Movie.TMDBMovieId == tmdbMovieId, cancellationToken);
     }
 

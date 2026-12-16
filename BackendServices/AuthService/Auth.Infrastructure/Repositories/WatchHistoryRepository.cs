@@ -18,6 +18,7 @@ public class WatchHistoryRepository : IWatchHistoryRepository
     {
         return await _dbContext.WatchHistory
             .AsNoTracking()
+            .Include(h => h.Movie)
             .Where(h => h.UserId == userId)
             .OrderByDescending(h => h.WatchedAt)
             .ToListAsync(cancellationToken);
