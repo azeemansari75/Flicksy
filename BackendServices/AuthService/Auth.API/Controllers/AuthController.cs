@@ -43,7 +43,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
-    [ProducesResponseType(typeof(UserResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(LoginResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request, CancellationToken cancellationToken)
@@ -55,11 +55,11 @@ public class AuthController : ControllerBase
 
         LoginResult result = await _authService.LoginAsync(request, cancellationToken);
 
-        if (!result.Succeeded || result.User is null)
+        if (!result.Succeeded || result.Response is null)
         {
             return Unauthorized(new { message = result.ErrorMessage ?? "Invalid email or password." });
         }
 
-        return Ok(result.User);
+        return Ok(result.Response);
     }
 }

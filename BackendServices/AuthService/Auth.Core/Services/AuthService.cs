@@ -13,15 +13,18 @@ public class AuthService : IAuthService
 {
     private readonly IUsersRepository _usersRepository;
     private readonly IPasswordHasher<ApplicationUser> _passwordHasher;
+    private readonly IJwtTokenGenerator _jwtTokenGenerator;
     private readonly IMapper _mapper;
 
     public AuthService(
         IUsersRepository usersRepository,
         IPasswordHasher<ApplicationUser> passwordHasher,
+        IJwtTokenGenerator jwtTokenGenerator,
         IMapper mapper)
     {
         _usersRepository = usersRepository;
         _passwordHasher = passwordHasher;
+        _jwtTokenGenerator = jwtTokenGenerator;
         _mapper = mapper;
     }
 
@@ -90,7 +93,15 @@ public class AuthService : IAuthService
             return LoginResult.Failure();
         }
 
-        UserResponseDto responseDto = _mapper.Map<UserResponseDto>(user);
+        UserResponseDto userDto = _mapper.Map<UserResponseDto>(user);
+        JwtTokenResult tokenResult = _jwtTokenGenerator.GenerateToken(user);
+
+        LoginResponseDto responseDto = new()
+        {
+            AccessToken = tokenResult.AccessToken,
+            ExpiresAt = tokenResult.ExpiresAt,
+            User = userDto
+        };
 
         return LoginResult.Success(responseDto);
     }

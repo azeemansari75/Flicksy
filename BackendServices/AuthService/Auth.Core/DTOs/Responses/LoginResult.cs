@@ -6,12 +6,12 @@ public class LoginResult
 
     public string? ErrorMessage { get; init; }
 
-    public UserResponseDto? User { get; init; }
+    public LoginResponseDto? Response { get; init; }
 
-    public static LoginResult Success(UserResponseDto user) => new()
+    public static LoginResult Success(LoginResponseDto response) => new()
     {
         Succeeded = true,
-        User = user
+        Response = response
     };
 
     public static LoginResult Failure(string message = "Invalid email or password.") => new()
