@@ -23,16 +23,38 @@ public class UsersRepository : IUsersRepository
 
     public async Task<ApplicationUser?> GetUserByEmailAsync(string email, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return null;
+        }
+
+        string normalizedEmail = NormalizeEmail(email);
+
         return await _dbContext.Users
             .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+            .FirstOrDefaultAsync(u => u.Email == normalizedEmail, cancellationToken);
     }
 
     public async Task<ApplicationUser> AddUserAsync(ApplicationUser user, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(user);
+
+        if (user.UserId == Guid.Empty)
+        {
+            user.UserId = Guid.NewGuid();
+        }
+
+        user.Email = NormalizeEmail(user.Email);
+
         await _dbContext.Users.AddAsync(user, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
         return user;
+    }
+
+    private static string NormalizeEmail(string email)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(email);
+        return email.Trim().ToLowerInvariant();
     }
 
     public async Task<bool> DeleteUserAsync(Guid userId, CancellationToken cancellationToken = default)

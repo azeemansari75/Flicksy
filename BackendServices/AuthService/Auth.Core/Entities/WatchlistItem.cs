@@ -2,7 +2,7 @@ namespace Auth.Core.Entities;
 
 public class WatchlistItem
 {
-    public Guid WatchlistItemId { get; set; }
+    public Guid WatchlistItemId { get; set; } = Guid.NewGuid();
 
     public Guid UserId { get; set; }
 

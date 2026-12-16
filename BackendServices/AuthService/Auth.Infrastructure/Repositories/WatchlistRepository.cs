@@ -32,6 +32,13 @@ public class WatchlistRepository : IWatchlistRepository
 
     public async Task<WatchlistItem> AddWatchlistItemAsync(WatchlistItem item, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(item);
+
+        if (item.WatchlistItemId == Guid.Empty)
+        {
+            item.WatchlistItemId = Guid.NewGuid();
+        }
+
         await _dbContext.WatchlistItems.AddAsync(item, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
         return item;

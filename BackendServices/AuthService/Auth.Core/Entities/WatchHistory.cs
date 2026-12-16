@@ -2,7 +2,7 @@ namespace Auth.Core.Entities;
 
 public class WatchHistory
 {
-    public Guid HistoryId { get; set; }
+    public Guid HistoryId { get; set; } = Guid.NewGuid();
 
     public Guid UserId { get; set; }
 

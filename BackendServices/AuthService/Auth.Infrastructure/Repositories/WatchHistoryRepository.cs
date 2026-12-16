@@ -25,6 +25,13 @@ public class WatchHistoryRepository : IWatchHistoryRepository
 
     public async Task<WatchHistory> AddWatchHistoryAsync(WatchHistory history, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(history);
+
+        if (history.HistoryId == Guid.Empty)
+        {
+            history.HistoryId = Guid.NewGuid();
+        }
+
         await _dbContext.WatchHistory.AddAsync(history, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
         return history;

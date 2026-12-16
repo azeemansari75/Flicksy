@@ -20,10 +20,12 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
             .IsUnique();
 
         builder.Property(u => u.PasswordHash)
-            .IsRequired();
+            .IsRequired()
+            .HasMaxLength(500);
 
         builder.Property(u => u.PersonName)
-            .IsRequired(false);
+            .IsRequired(false)
+            .HasMaxLength(100);
 
         builder.Property(u => u.CreatedAt)
             .IsRequired();
