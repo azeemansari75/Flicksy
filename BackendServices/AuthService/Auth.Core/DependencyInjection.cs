@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IPasswordHasher<ApplicationUser>, PasswordHasher<ApplicationUser>>();
         services.AddScoped<IAuthService, Services.AuthService>();
         services.AddScoped<IWatchlistService, WatchlistService>();
+        services.AddScoped<IHistoryService, HistoryService>();
 
         return services;
     }

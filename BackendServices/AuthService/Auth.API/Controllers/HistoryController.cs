@@ -1,0 +1,84 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using Auth.Core.DTOs.Requests;
+using Auth.Core.DTOs.Responses;
+using Auth.Core.ServiceContracts;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Auth.API.Controllers;
+
+[Route("api/history")]
+[ApiController]
+[Authorize]
+public class HistoryController : ControllerBase
+{
+    private readonly IHistoryService _historyService;
+
+    public HistoryController(IHistoryService historyService)
+    {
+        _historyService = historyService;
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(WatchHistoryItemResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> AddToHistory(
+        [FromBody] AddToHistoryRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetAuthenticatedUserId(out Guid userId))
+        {
+            return Unauthorized();
+        }
+
+        if (request.TmdbMovieId <= 0)
+        {
+            return BadRequest(new { message = "TMDB movie ID must be greater than zero." });
+        }
+
+        WatchHistoryItemResponseDto item = await _historyService.AddToHistoryAsync(
+            userId,
+            request.TmdbMovieId,
+            cancellationToken);
+
+        return StatusCode(StatusCodes.Status201Created, item);
+    }
+
+    [HttpGet]
+    [ProducesResponseType(typeof(IReadOnlyList<WatchHistoryItemResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetHistory(CancellationToken cancellationToken)
+    {
+        if (!TryGetAuthenticatedUserId(out Guid userId))
+        {
+            return Unauthorized();
+        }
+
+        IReadOnlyList<WatchHistoryItemResponseDto> items = await _historyService.GetHistoryAsync(userId, cancellationToken);
+        return Ok(items);
+    }
+
+    [HttpDelete]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ClearHistory(CancellationToken cancellationToken)
+    {
+        if (!TryGetAuthenticatedUserId(out Guid userId))
+        {
+            return Unauthorized();
+        }
+
+        await _historyService.ClearHistoryAsync(userId, cancellationToken);
+        return NoContent();
+    }
+
+    private bool TryGetAuthenticatedUserId(out Guid userId)
+    {
+        string? claimValue = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
+
+        return Guid.TryParse(claimValue, out userId) && userId != Guid.Empty;
+    }
+}
