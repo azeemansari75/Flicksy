@@ -1,0 +1,44 @@
+using Auth.Core.DTOs.Requests;
+using Auth.Core.DTOs.Responses;
+using Auth.Core.ServiceContracts;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Auth.API.Controllers;
+
+[Route("api/auth")]
+[ApiController]
+public class AuthController : ControllerBase
+{
+    private readonly IAuthService _authService;
+
+    public AuthController(IAuthService authService)
+    {
+        _authService = authService;
+    }
+
+    [HttpPost("register")]
+    [ProducesResponseType(typeof(UserResponseDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Register([FromBody] RegisterRequestDto request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
+        {
+            return BadRequest(new { message = "Email and password are required." });
+        }
+
+        RegisterResult result = await _authService.RegisterAsync(request, cancellationToken);
+
+        if (result.IsDuplicateEmail)
+        {
+            return Conflict(new { message = result.ErrorMessage });
+        }
+
+        if (!result.Succeeded || result.User is null)
+        {
+            return BadRequest(new { message = result.ErrorMessage ?? "User registration failed." });
+        }
+
+        return StatusCode(StatusCodes.Status201Created, result.User);
+    }
+}
