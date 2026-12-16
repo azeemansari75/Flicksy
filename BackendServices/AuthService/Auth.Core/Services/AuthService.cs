@@ -1,6 +1,7 @@
 using Auth.Core.DTOs.Requests;
 using Auth.Core.DTOs.Responses;
 using Auth.Core.Entities;
+using Auth.Core.Exceptions;
 using Auth.Core.RepositoryContracts;
 using Auth.Core.ServiceContracts;
 using AutoMapper;
@@ -47,7 +48,16 @@ public class AuthService : IAuthService
 
         user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
 
-        ApplicationUser savedUser = await _usersRepository.AddUserAsync(user, cancellationToken);
+        ApplicationUser savedUser;
+        try
+        {
+            savedUser = await _usersRepository.AddUserAsync(user, cancellationToken);
+        }
+        catch (DuplicateEmailException)
+        {
+            return RegisterResult.DuplicateEmail();
+        }
+
         UserResponseDto responseDto = _mapper.Map<UserResponseDto>(savedUser);
 
         return RegisterResult.Success(responseDto);

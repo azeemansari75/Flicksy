@@ -1,6 +1,8 @@
 using Auth.Core.Entities;
+using Auth.Core.Exceptions;
 using Auth.Core.RepositoryContracts;
 using Auth.Infrastructure.Context;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Auth.Infrastructure.Repositories;
@@ -47,8 +49,25 @@ public class UsersRepository : IUsersRepository
         user.Email = NormalizeEmail(user.Email);
 
         await _dbContext.Users.AddAsync(user, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (IsUniqueEmailViolation(ex))
+        {
+            _dbContext.Entry(user).State = EntityState.Detached;
+            throw new DuplicateEmailException(user.Email, ex);
+        }
+
         return user;
+    }
+
+    private static bool IsUniqueEmailViolation(DbUpdateException exception)
+    {
+        return exception.InnerException is SqlException sqlException
+            && (sqlException.Number == 2601 || sqlException.Number == 2627)
+            && sqlException.Message.Contains("IX_Users_Email", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string NormalizeEmail(string email)
