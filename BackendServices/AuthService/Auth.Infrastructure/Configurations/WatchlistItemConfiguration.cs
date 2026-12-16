@@ -15,18 +15,23 @@ public class WatchlistItemConfiguration : IEntityTypeConfiguration<WatchlistItem
         builder.Property(w => w.UserId)
             .IsRequired();
 
-        builder.Property(w => w.TMDBMovieId)
+        builder.Property(w => w.MovieRecordId)
             .IsRequired();
 
         builder.Property(w => w.AddedAt)
             .IsRequired();
 
-        builder.HasIndex(w => new { w.UserId, w.TMDBMovieId })
+        builder.HasIndex(w => new { w.UserId, w.MovieRecordId })
             .IsUnique();
 
         builder.HasOne(w => w.ApplicationUser)
             .WithMany(u => u.WatchlistItems)
             .HasForeignKey(w => w.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(w => w.Movie)
+            .WithMany(m => m.WatchlistItems)
+            .HasForeignKey(w => w.MovieRecordId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

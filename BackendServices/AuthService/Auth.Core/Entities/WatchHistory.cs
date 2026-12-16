@@ -6,9 +6,11 @@ public class WatchHistory
 
     public Guid UserId { get; set; }
 
-    public int TMDBMovieId { get; set; }
+    public Guid MovieRecordId { get; set; }
 
     public DateTime WatchedAt { get; set; } = DateTime.UtcNow;
 
     public ApplicationUser ApplicationUser { get; set; } = null!;
+
+    public Movie Movie { get; set; } = null!;
 }

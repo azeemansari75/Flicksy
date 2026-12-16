@@ -6,4 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Movies.BLL\Movies.BLL.csproj" />
+    <ProjectReference Include="..\Movies.DAL\Movies.DAL.csproj" />
+  </ItemGroup>
+
 </Project>

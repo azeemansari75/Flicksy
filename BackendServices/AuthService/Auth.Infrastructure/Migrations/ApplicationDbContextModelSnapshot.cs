@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216143524_ConstrainUserFieldLengths";
+    public override string LastMigrationId => "20261216153240_AddMoviesTableAndRelations";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -58,14 +58,31 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Users");
             });
 
+        modelBuilder.Entity("Auth.Core.Entities.Movie", b =>
+            {
+                b.Property<Guid>("MovieRecordId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<int>("TMDBMovieId")
+                    .HasColumnType("int");
+
+                b.HasKey("MovieRecordId");
+
+                b.HasIndex("TMDBMovieId")
+                    .IsUnique();
+
+                b.ToTable("Movies");
+            });
+
         modelBuilder.Entity("Auth.Core.Entities.WatchHistory", b =>
             {
                 b.Property<Guid>("HistoryId")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("uniqueidentifier");
 
-                b.Property<int>("TMDBMovieId")
-                    .HasColumnType("int");
+                b.Property<Guid>("MovieRecordId")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid>("UserId")
                     .HasColumnType("uniqueidentifier");
@@ -74,6 +91,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("datetime2");
 
                 b.HasKey("HistoryId");
+
+                b.HasIndex("MovieRecordId");
 
                 b.HasIndex("UserId");
 
@@ -89,15 +108,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("AddedAt")
                     .HasColumnType("datetime2");
 
-                b.Property<int>("TMDBMovieId")
-                    .HasColumnType("int");
+                b.Property<Guid>("MovieRecordId")
+                    .HasColumnType("uniqueidentifier");
 
                 b.Property<Guid>("UserId")
                     .HasColumnType("uniqueidentifier");
 
                 b.HasKey("WatchlistItemId");
 
-                b.HasIndex("UserId", "TMDBMovieId")
+                b.HasIndex("MovieRecordId");
+
+                b.HasIndex("UserId", "MovieRecordId")
                     .IsUnique();
 
                 b.ToTable("WatchlistItems");
@@ -105,6 +126,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Auth.Core.Entities.WatchHistory", b =>
             {
+                b.HasOne("Auth.Core.Entities.Movie", "Movie")
+                    .WithMany("WatchHistory")
+                    .HasForeignKey("MovieRecordId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.HasOne("Auth.Core.Entities.ApplicationUser", "ApplicationUser")
                     .WithMany("WatchHistory")
                     .HasForeignKey("UserId")
@@ -112,10 +139,18 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("ApplicationUser");
+
+                b.Navigation("Movie");
             });
 
         modelBuilder.Entity("Auth.Core.Entities.WatchlistItem", b =>
             {
+                b.HasOne("Auth.Core.Entities.Movie", "Movie")
+                    .WithMany("WatchlistItems")
+                    .HasForeignKey("MovieRecordId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
                 b.HasOne("Auth.Core.Entities.ApplicationUser", "ApplicationUser")
                     .WithMany("WatchlistItems")
                     .HasForeignKey("UserId")
@@ -123,9 +158,18 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("ApplicationUser");
+
+                b.Navigation("Movie");
             });
 
         modelBuilder.Entity("Auth.Core.Entities.ApplicationUser", b =>
+            {
+                b.Navigation("WatchHistory");
+
+                b.Navigation("WatchlistItems");
+            });
+
+        modelBuilder.Entity("Auth.Core.Entities.Movie", b =>
             {
                 b.Navigation("WatchHistory");
 

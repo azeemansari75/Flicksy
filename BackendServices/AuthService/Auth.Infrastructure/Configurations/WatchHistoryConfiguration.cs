@@ -15,7 +15,7 @@ public class WatchHistoryConfiguration : IEntityTypeConfiguration<WatchHistory>
         builder.Property(h => h.UserId)
             .IsRequired();
 
-        builder.Property(h => h.TMDBMovieId)
+        builder.Property(h => h.MovieRecordId)
             .IsRequired();
 
         builder.Property(h => h.WatchedAt)
@@ -24,6 +24,11 @@ public class WatchHistoryConfiguration : IEntityTypeConfiguration<WatchHistory>
         builder.HasOne(h => h.ApplicationUser)
             .WithMany(u => u.WatchHistory)
             .HasForeignKey(h => h.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(h => h.Movie)
+            .WithMany(m => m.WatchHistory)
+            .HasForeignKey(h => h.MovieRecordId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

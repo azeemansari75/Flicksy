@@ -27,7 +27,7 @@ public class WatchlistRepository : IWatchlistRepository
     {
         return await _dbContext.WatchlistItems
             .AsNoTracking()
-            .FirstOrDefaultAsync(w => w.UserId == userId && w.TMDBMovieId == tmdbMovieId, cancellationToken);
+            .FirstOrDefaultAsync(w => w.UserId == userId && w.Movie.TMDBMovieId == tmdbMovieId, cancellationToken);
     }
 
     public async Task<WatchlistItem> AddWatchlistItemAsync(WatchlistItem item, CancellationToken cancellationToken = default)
@@ -47,7 +47,7 @@ public class WatchlistRepository : IWatchlistRepository
     public async Task<bool> RemoveWatchlistItemAsync(Guid userId, int tmdbMovieId, CancellationToken cancellationToken = default)
     {
         WatchlistItem? item = await _dbContext.WatchlistItems
-            .FirstOrDefaultAsync(w => w.UserId == userId && w.TMDBMovieId == tmdbMovieId, cancellationToken);
+            .FirstOrDefaultAsync(w => w.UserId == userId && w.Movie.TMDBMovieId == tmdbMovieId, cancellationToken);
 
         if (item is null)
         {
