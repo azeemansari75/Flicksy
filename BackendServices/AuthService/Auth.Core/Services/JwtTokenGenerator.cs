@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
@@ -26,12 +27,14 @@ public class JwtTokenGenerator : IJwtTokenGenerator
 
         DateTime utcNow = DateTime.UtcNow;
         DateTime expiresAt = utcNow.AddMinutes(_options.ExpirationMinutes);
+        long issuedAtUnixSeconds = new DateTimeOffset(utcNow).ToUnixTimeSeconds();
 
         Claim[] claims =
         [
             new Claim(JwtRegisteredClaimNames.Sub, user.UserId.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, user.Email),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new Claim(JwtRegisteredClaimNames.Iat, issuedAtUnixSeconds.ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64)
         ];
 
         SymmetricSecurityKey signingKey = new(Encoding.UTF8.GetBytes(_options.SecretKey));
