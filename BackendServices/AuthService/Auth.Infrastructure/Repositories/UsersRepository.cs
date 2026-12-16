@@ -67,7 +67,7 @@ public class UsersRepository : IUsersRepository
     {
         return exception.InnerException is SqlException sqlException
             && (sqlException.Number == 2601 || sqlException.Number == 2627)
-            && sqlException.Message.Contains("IX_Users_Email", StringComparison.OrdinalIgnoreCase);
+            && sqlException.Message.Contains("IX_FlicksyUsers_Email", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string NormalizeEmail(string email)
