@@ -10,5 +10,7 @@ public interface IUsersRepository
 
     Task<ApplicationUser> AddUserAsync(ApplicationUser user, CancellationToken cancellationToken = default);
 
+    Task<ApplicationUser?> UpdatePersonNameAsync(Guid userId, string? personName, CancellationToken cancellationToken = default);
+
     Task<bool> DeleteUserAsync(Guid userId, CancellationToken cancellationToken = default);
 }

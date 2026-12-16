@@ -106,5 +106,47 @@ public class AuthService : IAuthService
         return LoginResult.Success(responseDto);
     }
 
+    public async Task<UserResponseDto?> GetCurrentUserProfileAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("UserId cannot be empty.", nameof(userId));
+        }
+
+        ApplicationUser? user = await _usersRepository.GetUserByIdAsync(userId, cancellationToken);
+        return user is null ? null : _mapper.Map<UserResponseDto>(user);
+    }
+
+    public async Task<UserResponseDto?> UpdateProfileAsync(
+        Guid userId,
+        UpdateProfileRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("UserId cannot be empty.", nameof(userId));
+        }
+
+        ArgumentNullException.ThrowIfNull(request);
+
+        string? normalizedPersonName = string.IsNullOrWhiteSpace(request.PersonName)
+            ? null
+            : request.PersonName.Trim();
+
+        if (normalizedPersonName is not null && normalizedPersonName.Length > 100)
+        {
+            throw new ArgumentException("Person name cannot exceed 100 characters.", nameof(request));
+        }
+
+        ApplicationUser? updatedUser = await _usersRepository.UpdatePersonNameAsync(
+            userId,
+            normalizedPersonName,
+            cancellationToken);
+
+        return updatedUser is null ? null : _mapper.Map<UserResponseDto>(updatedUser);
+    }
+
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
 }

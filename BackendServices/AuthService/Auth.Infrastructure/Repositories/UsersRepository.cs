@@ -76,6 +76,24 @@ public class UsersRepository : IUsersRepository
         return email.Trim().ToLowerInvariant();
     }
 
+    public async Task<ApplicationUser?> UpdatePersonNameAsync(
+        Guid userId,
+        string? personName,
+        CancellationToken cancellationToken = default)
+    {
+        ApplicationUser? user = await _dbContext.Users
+            .FirstOrDefaultAsync(u => u.UserId == userId, cancellationToken);
+
+        if (user is null)
+        {
+            return null;
+        }
+
+        user.PersonName = personName;
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return user;
+    }
+
     public async Task<bool> DeleteUserAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         ApplicationUser? user = await _dbContext.Users
