@@ -28,10 +28,12 @@ public class UserMovieConfiguration : IEntityTypeConfiguration<UserMovie>
             .HasMaxLength(20);
 
         builder.Property(um => um.AddedAt)
-            .IsRequired(false);
+            .IsRequired(false)
+            .HasConversion(UtcDateTimeConverters.NullableUtcDateTime);
 
         builder.Property(um => um.WatchedAt)
-            .IsRequired(false);
+            .IsRequired(false)
+            .HasConversion(UtcDateTimeConverters.NullableUtcDateTime);
 
         builder.HasIndex(um => new { um.UserId, um.TMDBMovieId })
             .IsUnique()

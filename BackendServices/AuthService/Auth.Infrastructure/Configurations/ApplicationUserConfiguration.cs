@@ -28,6 +28,7 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
             .HasMaxLength(100);
 
         builder.Property(u => u.CreatedAt)
-            .IsRequired();
+            .IsRequired()
+            .HasConversion(UtcDateTimeConverters.UtcDateTime);
     }
 }

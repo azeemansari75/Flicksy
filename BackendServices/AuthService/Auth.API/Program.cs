@@ -8,7 +8,29 @@ using Auth.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 
+const string frontendCorsPolicyName = "FrontendCorsPolicy";
+
 var builder = WebApplication.CreateBuilder(args);
+
+string[] allowedOrigins = (builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+    .Where(origin => !string.IsNullOrWhiteSpace(origin))
+    .Select(origin => origin.Trim().TrimEnd('/'))
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(frontendCorsPolicyName, policy =>
+    {
+        if (allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins);
+        }
+
+        policy.WithMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+              .WithHeaders("Authorization", "Content-Type");
+    });
+});
 
 builder.Services.AddControllers(options =>
 {
@@ -30,6 +52,7 @@ var app = builder.Build();
 app.Services.GetRequiredService<IOptions<JwtOptions>>().Value.Validate();
 
 app.UseExceptionHandler();
+app.UseCors(frontendCorsPolicyName);
 app.UseAuthentication();
 app.UseAuthorization();
 

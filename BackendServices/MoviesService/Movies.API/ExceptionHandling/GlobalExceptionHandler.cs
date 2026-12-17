@@ -98,8 +98,8 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         }
 
         _logger.LogError(
-            exception,
-            "Unhandled exception occurred while processing {Method} {Path}.",
+            "Unhandled {ExceptionType} occurred while processing {Method} {Path}.",
+            exception.GetType().Name,
             httpContext.Request.Method,
             httpContext.Request.Path);
 
