@@ -1,4 +1,5 @@
 using Auth.API.Configuration;
+using Auth.API.ExceptionHandling;
 using Auth.API.Filters;
 using Auth.Core;
 using Auth.Core.Configuration;
@@ -13,6 +14,8 @@ builder.Services.AddControllers(options =>
 {
     options.Filters.Add<FluentValidationActionFilter>();
 });
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddCore(builder.Configuration);
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddAutoMapper(typeof(AuthMappingProfile).Assembly);
@@ -26,6 +29,7 @@ var app = builder.Build();
 
 app.Services.GetRequiredService<IOptions<JwtOptions>>().Value.Validate();
 
+app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();
 
