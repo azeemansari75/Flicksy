@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  --color-flicksy-bg: #141414;
+  --color-flicksy-surface: #1F1F1F;
+  --color-flicksy-surface-hover: #2A2A2A;
+  --color-flicksy-red: #E50914;
+  --color-flicksy-red-hover: #F40612;
+  --color-flicksy-text: #FFFFFF;
+  --color-flicksy-muted: #B3B3B3;
+  --color-flicksy-border: #2E2E2E;
+
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-flicksy-bg);
+    color: var(--color-flicksy-text);
+    font-family: var(--font-sans);
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-flicksy-bg);
+    color: var(--color-flicksy-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-flicksy-red);
+    outline-offset: 2px;
+  }
+}

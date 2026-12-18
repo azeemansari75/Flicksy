@@ -1,0 +1,45 @@
+export interface ApiProblemDetails {
+  type?: string;
+  title?: string;
+  status?: number;
+  detail?: string;
+  instance?: string;
+  message?: string;
+  errors?: Record<string, string[]>;
+}
+
+export interface UserProfile {
+  userId: string;
+  email: string;
+  personName: string | null;
+  createdAt: string;
+}
+
+export interface MovieSummary {
+  id: number;
+  title: string;
+  original_title: string;
+  overview: string;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  release_date: string | null;
+  vote_average: number;
+  vote_count: number;
+  popularity: number;
+  original_language: string;
+  adult: boolean;
+  genre_ids: number[];
+}
+
+export interface MovieVideo {
+  id: string;
+  name: string;
+  key: string;
+  site: string;
+  type: string;
+  official: boolean;
+  published_at: string | null;
+  iso_639_1: string | null;
+  iso_3166_1: string | null;
+  youTubeUrl: string | null;
+}
