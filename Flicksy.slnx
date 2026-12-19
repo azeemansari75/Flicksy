@@ -10,4 +10,127 @@
     <Project Path="BackendServices/MoviesService/Movies.BLL/Movies.BLL.csproj" />
     <Project Path="BackendServices/MoviesService/Movies.DAL/Movies.DAL.csproj" />
   </Folder>
+  <Folder Name="/Documentation/" />
+  <Folder Name="/Frontend/">
+    <File Path="Frontend/.env.example" />
+    <File Path="Frontend/.gitignore" />
+    <File Path="Frontend/eslint.config.js" />
+    <File Path="Frontend/index.html" />
+    <File Path="Frontend/package-lock.json" />
+    <File Path="Frontend/package.json" />
+    <File Path="Frontend/README.md" />
+    <File Path="Frontend/tsconfig.app.json" />
+    <File Path="Frontend/tsconfig.json" />
+    <File Path="Frontend/tsconfig.node.json" />
+    <File Path="Frontend/vite.config.ts" />
+  </Folder>
+  <Folder Name="/Frontend/public/">
+    <File Path="Frontend/public/favicon.svg" />
+  </Folder>
+  <Folder Name="/Frontend/src/">
+    <File Path="Frontend/src/App.tsx" />
+    <File Path="Frontend/src/main.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/components/" />
+  <Folder Name="/Frontend/src/components/common/">
+    <File Path="Frontend/src/components/common/EmptyState.tsx" />
+    <File Path="Frontend/src/components/common/ErrorState.tsx" />
+    <File Path="Frontend/src/components/common/LoadingSpinner.tsx" />
+    <File Path="Frontend/src/components/common/Skeletons.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/components/home/">
+    <File Path="Frontend/src/components/home/HeroBanner.tsx" />
+    <File Path="Frontend/src/components/home/MovieCard.tsx" />
+    <File Path="Frontend/src/components/home/MovieRow.tsx" />
+    <File Path="Frontend/src/components/home/TrailerPreviewModal.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/components/layout/">
+    <File Path="Frontend/src/components/layout/Footer.tsx" />
+    <File Path="Frontend/src/components/layout/MainLayout.tsx" />
+    <File Path="Frontend/src/components/layout/Navbar.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/components/ui/">
+    <File Path="Frontend/src/components/ui/Badge.tsx" />
+    <File Path="Frontend/src/components/ui/PageHeader.tsx" />
+    <File Path="Frontend/src/components/ui/PlaceholderPageShell.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/context/">
+    <File Path="Frontend/src/context/AppUiContext.tsx" />
+    <File Path="Frontend/src/context/appUiContextValue.ts" />
+  </Folder>
+  <Folder Name="/Frontend/src/data/">
+    <File Path="Frontend/src/data/mockCatalog.ts" />
+  </Folder>
+  <Folder Name="/Frontend/src/hooks/">
+    <File Path="Frontend/src/hooks/useAppUi.ts" />
+    <File Path="Frontend/src/hooks/useScrollPosition.ts" />
+  </Folder>
+  <Folder Name="/Frontend/src/pages/" />
+  <Folder Name="/Frontend/src/pages/History/">
+    <File Path="Frontend/src/pages/History/HistoryPage.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/pages/Home/">
+    <File Path="Frontend/src/pages/Home/HomePage.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/pages/Login/">
+    <File Path="Frontend/src/pages/Login/LoginPage.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/pages/MovieDetails/">
+    <File Path="Frontend/src/pages/MovieDetails/MovieDetailsPage.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/pages/Movies/">
+    <File Path="Frontend/src/pages/Movies/MoviesPage.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/pages/MyList/">
+    <File Path="Frontend/src/pages/MyList/MyListPage.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/pages/NotFound/">
+    <File Path="Frontend/src/pages/NotFound/NotFoundPage.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/pages/Profile/">
+    <File Path="Frontend/src/pages/Profile/ProfilePage.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/pages/Register/">
+    <File Path="Frontend/src/pages/Register/RegisterPage.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/pages/Search/">
+    <File Path="Frontend/src/pages/Search/SearchPage.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/pages/Trending/">
+    <File Path="Frontend/src/pages/Trending/TrendingPage.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/pages/TvDetails/">
+    <File Path="Frontend/src/pages/TvDetails/TvDetailsPage.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/pages/TvShows/">
+    <File Path="Frontend/src/pages/TvShows/TvShowsPage.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/pages/Upcoming/">
+    <File Path="Frontend/src/pages/Upcoming/UpcomingPage.tsx" />
+  </Folder>
+  <Folder Name="/Frontend/src/routes/">
+    <File Path="Frontend/src/routes/AppRouter.tsx" />
+    <File Path="Frontend/src/routes/routePaths.ts" />
+  </Folder>
+  <Folder Name="/Frontend/src/services/" />
+  <Folder Name="/Frontend/src/services/api/">
+    <File Path="Frontend/src/services/api/apiConfig.ts" />
+    <File Path="Frontend/src/services/api/authApiClient.ts" />
+    <File Path="Frontend/src/services/api/index.ts" />
+    <File Path="Frontend/src/services/api/moviesApiClient.ts" />
+  </Folder>
+  <Folder Name="/Frontend/src/services/auth/">
+    <File Path="Frontend/src/services/auth/index.ts" />
+  </Folder>
+  <Folder Name="/Frontend/src/styles/">
+    <File Path="Frontend/src/styles/index.css" />
+  </Folder>
+  <Folder Name="/Frontend/src/types/">
+    <File Path="Frontend/src/types/api.types.ts" />
+    <File Path="Frontend/src/types/catalog.types.ts" />
+  </Folder>
+  <Folder Name="/Frontend/src/utils/">
+    <File Path="Frontend/src/utils/artwork.ts" />
+    <File Path="Frontend/src/utils/cn.ts" />
+  </Folder>
 </Solution>
