@@ -1,0 +1,115 @@
+import { AnimatePresence, motion } from 'framer-motion';
+import { Film, Info, X } from 'lucide-react';
+import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import type { CatalogTitle } from '../../types/catalog.types';
+import { Badge } from '../ui/Badge';
+
+interface TrailerPreviewModalProps {
+  movie: CatalogTitle | null;
+  onClose: () => void;
+}
+
+export function TrailerPreviewModal({ movie, onClose }: TrailerPreviewModalProps) {
+  useEffect(() => {
+    if (!movie) {
+      return;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [movie, onClose]);
+
+  return (
+    <AnimatePresence>
+      {movie ? (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="trailer-preview-title"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          onClick={onClose}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-2xl overflow-hidden rounded-xl border border-[#2E2E2E] bg-[#1F1F1F] shadow-2xl"
+          >
+            <div className="relative aspect-video w-full overflow-hidden bg-[#141414]">
+              <img
+                src={movie.backdropUrl}
+                alt={`${movie.title} trailer preview`}
+                className="h-full w-full object-cover opacity-80"
+              />
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/55 px-6 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E50914] text-white shadow-lg">
+                  <Film className="h-6 w-6" aria-hidden="true" />
+                </div>
+                <p className="mt-4 text-lg font-bold text-white">{movie.trailerTitle}</p>
+                <p className="mt-1 max-w-md text-xs text-[#B3B3B3] sm:text-sm">
+                  Trailer playback placeholder ready for live TMDB video streams and YouTube player integration in upcoming tasks.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close trailer preview"
+                className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/75 text-white transition hover:bg-[#E50914]"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 id="trailer-preview-title" className="text-xl font-bold text-white">
+                    {movie.title}
+                  </h2>
+                  <p className="mt-1 text-xs text-[#B3B3B3]">
+                    {movie.releaseYear} &bull; {movie.runtimeLabel} &bull; {movie.genres.join(', ')}
+                  </p>
+                </div>
+                <Badge variant="outline">Rating {movie.rating.toFixed(1)}</Badge>
+              </div>
+
+              <p className="mt-3 text-sm leading-relaxed text-[#B3B3B3]">{movie.overview}</p>
+
+              <div className="mt-5 flex flex-wrap justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-md border border-[#2E2E2E] bg-[#141414] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#2A2A2A]"
+                >
+                  Close
+                </button>
+                <Link
+                  to={`/${movie.mediaType === 'tv' ? 'tv' : 'movie'}/${movie.id}`}
+                  onClick={onClose}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[#E50914] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#F40612]"
+                >
+                  <Info className="h-4 w-4" aria-hidden="true" />
+                  More Info
+                </Link>
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
+  );
+}
