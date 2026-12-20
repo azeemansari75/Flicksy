@@ -15,7 +15,7 @@
       {
         "Path": "Frontend\\Frontend.esproj",
         "Action": "Start",
-        "DebugTarget": "localhost (Edge)"
+        "DebugTarget": "Flicksy Frontend (Multi-Startup)"
       }
     ]
   }
