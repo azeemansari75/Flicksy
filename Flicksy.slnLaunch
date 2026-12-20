@@ -1,0 +1,22 @@
+[
+  {
+    "Name": "Flicksy Full Stack",
+    "Projects": [
+      {
+        "Path": "BackendServices\\AuthService\\Auth.API\\Auth.API.csproj",
+        "Action": "Start",
+        "DebugTarget": "http"
+      },
+      {
+        "Path": "BackendServices\\MoviesService\\Movies.API\\Movies.API.csproj",
+        "Action": "Start",
+        "DebugTarget": "http"
+      },
+      {
+        "Path": "Frontend\\Frontend.esproj",
+        "Action": "Start",
+        "DebugTarget": "localhost (Edge)"
+      }
+    ]
+  }
+]
