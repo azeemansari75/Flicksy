@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-flicksy-bg: #141414;
-  --color-flicksy-surface: #1F1F1F;
-  --color-flicksy-surface-hover: #2A2A2A;
+  --color-flicksy-bg: #000000;
+  --color-flicksy-surface: #141414;
+  --color-flicksy-surface-hover: #1F1F1F;
   --color-flicksy-red: #E50914;
   --color-flicksy-red-hover: #F40612;
   --color-flicksy-text: #FFFFFF;
   --color-flicksy-muted: #B3B3B3;
-  --color-flicksy-border: #2E2E2E;
+  --color-flicksy-border: #262626;
 
   --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }

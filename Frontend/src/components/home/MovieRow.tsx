@@ -7,9 +7,14 @@ import { MovieCard } from './MovieCard';
 interface MovieRowProps {
   row: CatalogRow;
   onWatchTrailer: (item: CatalogTitle) => void;
+  showHeading?: boolean;
 }
 
-export function MovieRow({ row, onWatchTrailer }: MovieRowProps) {
+export function MovieRow({
+  row,
+  onWatchTrailer,
+  showHeading = false,
+}: MovieRowProps) {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -39,7 +44,7 @@ export function MovieRow({ row, onWatchTrailer }: MovieRowProps) {
       return;
     }
 
-    const delta = Math.max(el.clientWidth * 0.78, 280);
+    const delta = Math.max(el.clientWidth * 0.8, 280);
     el.scrollBy({
       left: direction === 'left' ? -delta : delta,
       behavior: 'smooth',
@@ -47,27 +52,29 @@ export function MovieRow({ row, onWatchTrailer }: MovieRowProps) {
   };
 
   return (
-    <section aria-labelledby={`row-heading-${row.id}`} className="group/row relative">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
-        <h2
-          id={`row-heading-${row.id}`}
-          className="text-lg font-bold tracking-tight text-white sm:text-xl lg:text-2xl"
-        >
-          {row.title}
-        </h2>
-        <span className="text-xs font-medium text-[#B3B3B3]">
-          {row.items.length} titles
-        </span>
-      </div>
+    <section
+      aria-labelledby={`row-heading-${row.id}`}
+      className="group/row relative mx-auto w-full max-w-[1440px] px-4 sm:px-7 lg:px-10"
+    >
+      <h2
+        id={`row-heading-${row.id}`}
+        className={
+          showHeading
+            ? 'mb-3 text-lg font-bold tracking-tight text-white sm:text-xl'
+            : 'sr-only'
+        }
+      >
+        {row.title}
+      </h2>
 
-      <div className="relative mx-auto mt-3 max-w-7xl">
+      <div className="relative">
         <button
           type="button"
           onClick={() => scrollRow('left')}
           disabled={!canScrollLeft}
           aria-label={`Scroll ${row.title} left`}
           className={cn(
-            'absolute left-2 top-[38%] z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/80 text-white shadow-lg backdrop-blur-sm transition-all duration-200 hover:scale-105 hover:bg-[#E50914] md:flex',
+            'absolute left-2 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/80 text-white shadow-lg backdrop-blur-sm transition-all duration-200 hover:scale-105 hover:bg-[#E50914] md:flex',
             canScrollLeft
               ? 'opacity-90 lg:opacity-0 lg:group-hover/row:opacity-100 lg:focus-visible:opacity-100'
               : 'pointer-events-none opacity-0',
@@ -81,7 +88,7 @@ export function MovieRow({ row, onWatchTrailer }: MovieRowProps) {
           onScroll={updateScrollButtons}
           tabIndex={0}
           aria-label={`${row.title} carousel`}
-          className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 py-2 sm:gap-4 sm:px-6 lg:px-10"
+          className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth py-1 lg:gap-5"
         >
           {row.items.map((item) => (
             <MovieCard
@@ -98,7 +105,7 @@ export function MovieRow({ row, onWatchTrailer }: MovieRowProps) {
           disabled={!canScrollRight}
           aria-label={`Scroll ${row.title} right`}
           className={cn(
-            'absolute right-2 top-[38%] z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/80 text-white shadow-lg backdrop-blur-sm transition-all duration-200 hover:scale-105 hover:bg-[#E50914] md:flex',
+            'absolute right-2 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-black/80 text-white shadow-lg backdrop-blur-sm transition-all duration-200 hover:scale-105 hover:bg-[#E50914] md:flex',
             canScrollRight
               ? 'opacity-90 lg:opacity-0 lg:group-hover/row:opacity-100 lg:focus-visible:opacity-100'
               : 'pointer-events-none opacity-0',

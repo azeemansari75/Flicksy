@@ -19,16 +19,13 @@ const ACCOUNT_LINKS = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-[#2E2E2E] bg-[#141414] text-sm text-[#B3B3B3]">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <footer className="border-t border-white/10 bg-black text-sm text-[#B3B3B3]">
+      <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-7 lg:px-10">
         <div className="grid gap-8 md:grid-cols-3">
           <div>
-            <Link to={ROUTE_PATHS.HOME} className="inline-flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded bg-[#E50914] text-sm font-black text-white">
-                F
-              </span>
-              <span className="text-lg font-black uppercase tracking-[0.16em] text-white">
-                Flick<span className="text-[#E50914]">sy</span>
+            <Link to={ROUTE_PATHS.HOME} className="inline-flex items-center">
+              <span className="text-xl font-black uppercase tracking-tight text-[#E50914]">
+                FLICKSY
               </span>
             </Link>
             <p className="mt-3 max-w-xs leading-relaxed text-[#B3B3B3]">

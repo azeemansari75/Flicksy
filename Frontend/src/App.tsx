@@ -1,11 +1,14 @@
 import { AppUiProvider } from './context/AppUiContext';
+import { AuthProvider } from './context/AuthContext';
 import { AppRouter } from './routes/AppRouter';
 
 export function App() {
   return (
-    <AppUiProvider>
-      <AppRouter />
-    </AppUiProvider>
+    <AuthProvider>
+      <AppUiProvider>
+        <AppRouter />
+      </AppUiProvider>
+    </AuthProvider>
   );
 }
 

@@ -1,261 +1,270 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { History, LogIn, Menu, Search, User, X } from 'lucide-react';
-import { useEffect } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import { useAppUi } from '../../hooks/useAppUi';
-import { useScrollPosition } from '../../hooks/useScrollPosition';
+import {
+  Bookmark,
+  ChevronDown,
+  Clock,
+  Compass,
+  Film,
+  Flame,
+  Home,
+  LogIn,
+  LogOut,
+  Search,
+  Tv,
+  User,
+  UserPlus,
+} from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
 import { ROUTE_PATHS } from '../../routes/routePaths';
 import { cn } from '../../utils/cn';
 
-interface NavItem {
-  label: string;
-  to: string;
-}
+const ACCOUNT_LINKS = [
+  { label: 'Profile', to: ROUTE_PATHS.PROFILE, icon: User },
+  { label: 'My List', to: ROUTE_PATHS.MY_LIST, icon: Bookmark },
+  { label: 'Watch History', to: ROUTE_PATHS.HISTORY, icon: Clock },
+] as const;
 
-const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
-  { label: 'Home', to: ROUTE_PATHS.HOME },
-  { label: 'Movies', to: ROUTE_PATHS.MOVIES },
-  { label: 'TV Shows', to: ROUTE_PATHS.TV_SHOWS },
-  { label: 'Trending', to: ROUTE_PATHS.TRENDING },
-  { label: 'Upcoming', to: ROUTE_PATHS.UPCOMING },
-  { label: 'My List', to: ROUTE_PATHS.MY_LIST },
-];
+const BROWSE_LINKS = [
+  { label: 'Movies', to: ROUTE_PATHS.MOVIES, icon: Film },
+  { label: 'TV Shows', to: ROUTE_PATHS.TV_SHOWS, icon: Tv },
+  { label: 'Trending', to: ROUTE_PATHS.TRENDING, icon: Flame },
+  { label: 'Upcoming', to: ROUTE_PATHS.UPCOMING, icon: Compass },
+] as const;
 
 export function Navbar() {
-  const { isMobileMenuOpen, toggleMobileMenu, closeMobileMenu } = useAppUi();
-  const scrollY = useScrollPosition();
+  const { user, isAuthenticated, isHydrating, logout } = useAuth();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [openPathname, setOpenPathname] = useState<string | null>(null);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
   const { pathname } = useLocation();
-  const isScrolled = scrollY > 16;
+  const navigate = useNavigate();
+
+  const isProfileOpen = openPathname === pathname;
+  const displayName = user?.personName?.trim() || user?.email || '';
+  const avatarInitial = displayName.charAt(0).toUpperCase() || 'U';
 
   useEffect(() => {
-    closeMobileMenu();
-  }, [pathname, closeMobileMenu]);
-
-  useEffect(() => {
-    if (!isMobileMenuOpen) {
+    if (!isProfileOpen) {
       return;
     }
 
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
-        closeMobileMenu();
+        setOpenPathname(null);
+      }
+    };
+
+    const handlePointerDown = (event: MouseEvent): void => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setOpenPathname(null);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('mousedown', handlePointerDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('mousedown', handlePointerDown);
     };
-  }, [isMobileMenuOpen, closeMobileMenu]);
+  }, [isProfileOpen]);
+
+  const handleSearchSubmit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    const trimmed = searchQuery.trim();
+    if (trimmed) {
+      navigate(`${ROUTE_PATHS.SEARCH}?query=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate(ROUTE_PATHS.SEARCH);
+    }
+  };
+
+  const handleLogout = (): void => {
+    setOpenPathname(null);
+    logout();
+    navigate(ROUTE_PATHS.HOME);
+  };
 
   return (
-    <header
-      className={cn(
-        'fixed inset-x-0 top-0 z-50 transition-colors duration-300',
-        isScrolled || isMobileMenuOpen
-          ? 'border-b border-[#2E2E2E] bg-[#141414]/95 backdrop-blur-md'
-          : 'bg-gradient-to-b from-black/90 via-black/60 to-transparent',
-      )}
-    >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 md:h-20 lg:px-8">
-        <div className="flex items-center gap-8">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.06] bg-black">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-4 sm:gap-4 sm:px-7 lg:px-10">
+        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-6">
           <Link
             to={ROUTE_PATHS.HOME}
             aria-label="Flicksy Home"
-            className="group flex items-center gap-2.5 focus-visible:rounded"
+            className="shrink-0 focus-visible:rounded"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#E50914] text-lg font-black tracking-tighter text-white shadow-[0_0_20px_rgba(229,9,20,0.45)] transition-transform group-hover:scale-105">
-              F
-            </span>
-            <span className="text-xl font-black uppercase tracking-[0.18em] text-white sm:text-2xl">
-              Flick<span className="text-[#E50914]">sy</span>
+            <span className="text-xl font-black uppercase tracking-tight text-[#E50914] sm:text-2xl">
+              FLICKSY
             </span>
           </Link>
 
-          <nav aria-label="Primary navigation" className="hidden lg:block">
-            <ul className="flex items-center gap-1">
-              {PRIMARY_NAV_ITEMS.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    end={item.to === ROUTE_PATHS.HOME}
-                    className={({ isActive }) =>
-                      cn(
-                        'rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                        isActive
-                          ? 'text-white'
-                          : 'text-[#B3B3B3] hover:text-white',
-                      )
-                    }
-                  >
-                    {({ isActive }) => (
-                      <span className="relative py-1">
-                        {item.label}
-                        {isActive ? (
-                          <span
-                            aria-hidden="true"
-                            className="absolute inset-x-0 -bottom-1 h-0.5 rounded-full bg-[#E50914]"
-                          />
-                        ) : null}
-                      </span>
-                    )}
-                  </NavLink>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <form
+            onSubmit={handleSearchSubmit}
+            role="search"
+            className="relative min-w-0 flex-1 max-w-[180px] sm:max-w-[250px]"
+          >
+            <Search
+              className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373] sm:left-3"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search movies..."
+              aria-label="Search movies"
+              className="h-9 w-full rounded-md border border-white/10 bg-[#161616] pl-8 pr-2.5 text-xs text-white placeholder-[#737373] transition-colors focus:border-white/25 focus:bg-[#1D1D1D] focus:outline-none sm:pl-9 sm:pr-3 sm:text-sm"
+            />
+          </form>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           <NavLink
-            to={ROUTE_PATHS.SEARCH}
-            aria-label="Search titles"
+            to={ROUTE_PATHS.HOME}
+            end
+            aria-label="Home"
             className={({ isActive }) =>
               cn(
-                'inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                isActive
-                  ? 'bg-[#1F1F1F] text-white'
-                  : 'text-[#B3B3B3] hover:bg-white/5 hover:text-white',
+                'hidden items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium transition-colors sm:inline-flex',
+                isActive ? 'text-white/90' : 'text-[#8C8C8C] hover:text-white',
               )
             }
           >
-            <Search className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Search</span>
+            <Home className="h-4 w-4" aria-hidden="true" />
+            <span>Home</span>
           </NavLink>
 
-          <NavLink
-            to={ROUTE_PATHS.HISTORY}
-            aria-label="Watch History"
-            className={({ isActive }) =>
-              cn(
-                'hidden items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors md:inline-flex',
-                isActive ? 'text-white' : 'text-[#B3B3B3] hover:text-white',
-              )
-            }
-          >
-            <History className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden xl:inline">History</span>
-          </NavLink>
+          {isHydrating ? (
+            <div
+              aria-hidden="true"
+              className="h-8 w-24 animate-pulse rounded-full bg-white/10"
+            />
+          ) : isAuthenticated && user ? (
+            <div ref={dropdownRef} className="relative">
+              <button
+                type="button"
+                onClick={() =>
+                  setOpenPathname((prev) => (prev === pathname ? null : pathname))
+                }
+                aria-expanded={isProfileOpen}
+                aria-haspopup="menu"
+                aria-label="Account and navigation menu"
+                className="flex items-center gap-2 rounded-full py-1 pl-1 pr-1.5 text-sm font-medium text-white transition-colors hover:bg-white/5"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E50914] text-sm font-bold text-white">
+                  {avatarInitial}
+                </span>
+                <span className="hidden max-w-[140px] truncate text-sm font-medium text-white sm:inline">
+                  {displayName}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    'h-4 w-4 text-[#B3B3B3] transition-transform duration-200',
+                    isProfileOpen && 'rotate-180',
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
 
-          <NavLink
-            to={ROUTE_PATHS.PROFILE}
-            aria-label="Profile"
-            className={({ isActive }) =>
-              cn(
-                'hidden items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors sm:inline-flex',
-                isActive ? 'text-white' : 'text-[#B3B3B3] hover:text-white',
-              )
-            }
-          >
-            <User className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden xl:inline">Profile</span>
-          </NavLink>
+              <AnimatePresence>
+                {isProfileOpen ? (
+                  <motion.div
+                    role="menu"
+                    initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                    transition={{ duration: 0.15, ease: 'easeOut' }}
+                    className="absolute right-0 mt-2 w-56 overflow-hidden rounded-lg border border-white/15 bg-[#121212] py-1.5 shadow-2xl"
+                  >
+                    <div className="border-b border-white/10 px-3.5 py-2.5">
+                      <p className="truncate text-sm font-semibold text-white">
+                        {user.personName?.trim() || 'Flicksy Member'}
+                      </p>
+                      <p className="truncate text-xs text-[#8C8C8C]">{user.email}</p>
+                    </div>
 
-          <Link
-            to={ROUTE_PATHS.LOGIN}
-            className="hidden items-center gap-1.5 rounded-md bg-[#E50914] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#F40612] sm:inline-flex"
-          >
-            <LogIn className="h-4 w-4" aria-hidden="true" />
-            Sign In
-          </Link>
+                    <Link
+                      to={ROUTE_PATHS.HOME}
+                      role="menuitem"
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-[#D4D4D4] transition-colors hover:bg-white/10 hover:text-white sm:hidden"
+                    >
+                      <Home className="h-4 w-4 text-[#8C8C8C]" aria-hidden="true" />
+                      <span>Home</span>
+                    </Link>
 
-          <button
-            type="button"
-            onClick={toggleMobileMenu}
-            aria-expanded={isMobileMenuOpen}
-            aria-controls="mobile-nav-drawer"
-            aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex items-center justify-center rounded-md border border-[#2E2E2E] bg-[#1F1F1F] p-2 text-white transition hover:bg-[#2A2A2A] lg:hidden"
-          >
-            {isMobileMenuOpen ? (
-              <X className="h-5 w-5" aria-hidden="true" />
-            ) : (
-              <Menu className="h-5 w-5" aria-hidden="true" />
-            )}
-          </button>
+                    {ACCOUNT_LINKS.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          role="menuitem"
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-[#D4D4D4] transition-colors hover:bg-white/10 hover:text-white"
+                        >
+                          <Icon className="h-4 w-4 text-[#8C8C8C]" aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </Link>
+                      );
+                    })}
+
+                    <div className="my-1.5 border-t border-white/10" />
+
+                    {BROWSE_LINKS.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          role="menuitem"
+                          className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-[#D4D4D4] transition-colors hover:bg-white/10 hover:text-white"
+                        >
+                          <Icon className="h-4 w-4 text-[#8C8C8C]" aria-hidden="true" />
+                          <span>{item.label}</span>
+                        </Link>
+                      );
+                    })}
+
+                    <div className="my-1.5 border-t border-white/10" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleLogout}
+                      className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium text-[#F87171] transition-colors hover:bg-[#E50914]/15 hover:text-white"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                      <span>Logout</span>
+                    </button>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link
+                to={ROUTE_PATHS.LOGIN}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/15 bg-[#161616] px-2.5 text-xs font-semibold text-white transition hover:bg-white/10 sm:h-9 sm:px-3.5 sm:text-sm"
+              >
+                <LogIn className="hidden h-4 w-4 sm:inline" aria-hidden="true" />
+                <span>Sign In</span>
+              </Link>
+              <Link
+                to={ROUTE_PATHS.REGISTER}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#E50914] px-2.5 text-xs font-semibold text-white transition hover:bg-[#F40612] sm:h-9 sm:px-3.5 sm:text-sm"
+              >
+                <UserPlus className="hidden h-4 w-4 sm:inline" aria-hidden="true" />
+                <span className="hidden sm:inline">Create Account</span>
+                <span className="sm:hidden">Sign Up</span>
+              </Link>
+            </div>
+          )}
         </div>
       </div>
-
-      <AnimatePresence>
-        {isMobileMenuOpen ? (
-          <motion.nav
-            id="mobile-nav-drawer"
-            aria-label="Mobile navigation"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="overflow-hidden border-t border-[#2E2E2E] bg-[#141414] lg:hidden"
-          >
-            <div className="mx-auto max-w-7xl space-y-1 px-4 py-4 sm:px-6">
-              {PRIMARY_NAV_ITEMS.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === ROUTE_PATHS.HOME}
-                  className={({ isActive }) =>
-                    cn(
-                      'block rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-                      isActive
-                        ? 'bg-[#E50914]/15 text-white'
-                        : 'text-[#B3B3B3] hover:bg-[#1F1F1F] hover:text-white',
-                    )
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              ))}
-
-              <div className="my-2 border-t border-[#2E2E2E]" />
-
-              <NavLink
-                to={ROUTE_PATHS.HISTORY}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-                    isActive
-                      ? 'bg-[#E50914]/15 text-white'
-                      : 'text-[#B3B3B3] hover:bg-[#1F1F1F] hover:text-white',
-                  )
-                }
-              >
-                <History className="h-4 w-4" aria-hidden="true" />
-                Watch History
-              </NavLink>
-
-              <NavLink
-                to={ROUTE_PATHS.PROFILE}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-                    isActive
-                      ? 'bg-[#E50914]/15 text-white'
-                      : 'text-[#B3B3B3] hover:bg-[#1F1F1F] hover:text-white',
-                  )
-                }
-              >
-                <User className="h-4 w-4" aria-hidden="true" />
-                Profile
-              </NavLink>
-
-              <div className="flex items-center gap-3 pt-2">
-                <Link
-                  to={ROUTE_PATHS.LOGIN}
-                  className="flex-1 rounded-md bg-[#E50914] px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-[#F40612]"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to={ROUTE_PATHS.REGISTER}
-                  className="flex-1 rounded-md border border-[#2E2E2E] bg-[#1F1F1F] px-4 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-[#2A2A2A]"
-                >
-                  Create Account
-                </Link>
-              </div>
-            </div>
-          </motion.nav>
-        ) : null}
-      </AnimatePresence>
     </header>
   );
 }

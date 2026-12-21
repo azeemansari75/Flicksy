@@ -14,6 +14,7 @@ import { TrendingPage } from '../pages/Trending/TrendingPage';
 import { TvDetailsPage } from '../pages/TvDetails/TvDetailsPage';
 import { TvShowsPage } from '../pages/TvShows/TvShowsPage';
 import { UpcomingPage } from '../pages/Upcoming/UpcomingPage';
+import { ProtectedRoute } from './ProtectedRoute';
 import { ROUTE_PATHS } from './routePaths';
 
 export function AppRouter() {
@@ -29,9 +30,11 @@ export function AppRouter() {
           <Route path={ROUTE_PATHS.SEARCH} element={<SearchPage />} />
           <Route path={ROUTE_PATHS.MOVIE_DETAILS} element={<MovieDetailsPage />} />
           <Route path={ROUTE_PATHS.TV_DETAILS} element={<TvDetailsPage />} />
-          <Route path={ROUTE_PATHS.MY_LIST} element={<MyListPage />} />
-          <Route path={ROUTE_PATHS.HISTORY} element={<HistoryPage />} />
-          <Route path={ROUTE_PATHS.PROFILE} element={<ProfilePage />} />
+          <Route element={<ProtectedRoute />}>
+            <Route path={ROUTE_PATHS.MY_LIST} element={<MyListPage />} />
+            <Route path={ROUTE_PATHS.HISTORY} element={<HistoryPage />} />
+            <Route path={ROUTE_PATHS.PROFILE} element={<ProfilePage />} />
+          </Route>
           <Route path={ROUTE_PATHS.LOGIN} element={<LoginPage />} />
           <Route path={ROUTE_PATHS.REGISTER} element={<RegisterPage />} />
           <Route path="*" element={<NotFoundPage />} />

@@ -1,0 +1,89 @@
+import type { CatalogTitle, CatalogMediaType } from '../../types/catalog.types';
+import type { MovieSummary, MovieVideo } from '../../types/api.types';
+import { createBackdropArtwork, createPosterArtwork } from '../../utils/artwork';
+import { moviesApiClient } from './moviesApiClient';
+
+interface PagedMoviesResponse {
+  page: number;
+  total_pages: number;
+  total_results: number;
+  results: MovieSummary[];
+}
+
+const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
+const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/w1280';
+
+const TMDB_GENRES: Record<number, string> = {
+  28: 'Action',
+  12: 'Adventure',
+  16: 'Animation',
+  35: 'Comedy',
+  80: 'Crime',
+  99: 'Documentary',
+  18: 'Drama',
+  10751: 'Family',
+  14: 'Fantasy',
+  36: 'History',
+  27: 'Horror',
+  10402: 'Music',
+  9648: 'Mystery',
+  10749: 'Romance',
+  878: 'Sci-Fi',
+  10770: 'TV Movie',
+  53: 'Thriller',
+  10752: 'War',
+  37: 'Western',
+};
+
+export function mapMovieSummaryToCatalogTitle(
+  movie: MovieSummary,
+  index = 0,
+): CatalogTitle {
+  const mediaType: CatalogMediaType = 'movie';
+  const genres = movie.genre_ids
+    .map((id) => TMDB_GENRES[id])
+    .filter((name): name is string => Boolean(name))
+    .slice(0, 3);
+  const resolvedGenres = genres.length > 0 ? genres : ['Cinema'];
+
+  const releaseYear = movie.release_date
+    ? Number.parseInt(movie.release_date.slice(0, 4), 10) || new Date().getFullYear()
+    : new Date().getFullYear();
+
+  const posterUrl = movie.poster_path
+    ? `${TMDB_POSTER_BASE}${movie.poster_path}`
+    : createPosterArtwork(movie.title, resolvedGenres[0], index);
+
+  const backdropUrl = movie.backdrop_path
+    ? `${TMDB_BACKDROP_BASE}${movie.backdrop_path}`
+    : createBackdropArtwork(movie.title, index);
+
+  return {
+    id: movie.id,
+    mediaType,
+    title: movie.title,
+    overview: movie.overview || 'Discover this featured title on Flicksy.',
+    releaseYear,
+    rating: Number(movie.vote_average.toFixed(1)),
+    runtimeLabel: 'Feature Film',
+    maturityRating: movie.adult ? 'R' : 'PG-13',
+    genres: resolvedGenres,
+    posterUrl,
+    backdropUrl,
+    trailerTitle: `${movie.title} — Official Trailer`,
+  };
+}
+
+export async function getPopularMovies(page = 1): Promise<CatalogTitle[]> {
+  const { data } = await moviesApiClient.get<PagedMoviesResponse>('/api/movies/popular', {
+    params: { page },
+  });
+  return data.results.map((item, idx) => mapMovieSummaryToCatalogTitle(item, idx));
+}
+
+export async function getMovieVideos(tmdbMovieId: number): Promise<MovieVideo[]> {
+  const { data } = await moviesApiClient.get<MovieVideo[]>(
+    `/api/movies/${tmdbMovieId}/videos`,
+  );
+  return data;
+}

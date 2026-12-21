@@ -1,99 +1,165 @@
-import { motion } from 'framer-motion';
-import { Info, Play, Star } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Check, Play, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import type { CatalogTitle } from '../../types/catalog.types';
-import { Badge } from '../ui/Badge';
+import { cn } from '../../utils/cn';
 
 interface HeroBannerProps {
-  movie: CatalogTitle;
+  movies: CatalogTitle[];
   onWatchTrailer: (movie: CatalogTitle) => void;
+  watchlistIds: ReadonlySet<number>;
+  onToggleWatchlist: (movie: CatalogTitle) => void;
 }
 
-export function HeroBanner({ movie, onWatchTrailer }: HeroBannerProps) {
-  const detailsPath = `/${movie.mediaType === 'tv' ? 'tv' : 'movie'}/${movie.id}`;
+const AUTO_ADVANCE_MS = 7000;
+
+export function HeroBanner({
+  movies,
+  onWatchTrailer,
+  watchlistIds,
+  onToggleWatchlist,
+}: HeroBannerProps) {
+  const slides = movies.slice(0, 5);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const safeIndex = activeIndex < slides.length ? activeIndex : 0;
+  const activeMovie = slides[safeIndex];
+
+  useEffect(() => {
+    if (slides.length <= 1 || isPaused) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % slides.length);
+    }, AUTO_ADVANCE_MS);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [slides.length, isPaused]);
+
+  if (!activeMovie) {
+    return null;
+  }
+
+  const isInWatchlist = watchlistIds.has(activeMovie.id);
 
   return (
     <section
-      aria-label={`Featured title: ${movie.title}`}
-      className="relative -mt-16 flex min-h-[72vh] w-full items-end overflow-hidden bg-[#141414] sm:min-h-[78vh] md:-mt-20 lg:min-h-[85vh]"
+      aria-label={`Featured title: ${activeMovie.title}`}
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      className="mx-auto w-full max-w-[1440px] px-4 pt-3 sm:px-7 sm:pt-4 lg:px-10"
     >
-      {/* Static high-contrast cinematic backdrop */}
-      <img
-        src={movie.backdropUrl}
-        alt={`${movie.title} backdrop`}
-        className="absolute inset-0 h-full w-full object-cover object-center select-none"
-      />
+      <div className="relative flex h-[430px] w-full items-end overflow-hidden rounded-xl bg-[#0B0B0B] sm:h-[490px] lg:h-[530px]">
+        <AnimatePresence mode="wait">
+          <motion.img
+            key={activeMovie.id}
+            src={activeMovie.backdropUrl}
+            alt={`${activeMovie.title} backdrop`}
+            initial={{ opacity: 0.35 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0.35 }}
+            transition={{ duration: 0.4, ease: 'easeOut' }}
+            className="absolute inset-0 h-full w-full select-none object-cover object-center"
+          />
+        </AnimatePresence>
 
-      {/* Directional and bottom dark gradient scrims for crisp readability */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-[#141414] via-[#141414]/80 to-transparent"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-[#141414] via-[#141414]/35 to-black/45"
-      />
+        {/* Left-to-right and bottom-to-top dark scrims matching reference contrast */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/45 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"
+        />
 
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-14 pt-28 sm:px-6 sm:pb-16 lg:px-10 lg:pb-24">
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: 'easeOut' }}
-          className="max-w-2xl"
-        >
-          <Badge variant="red" className="mb-4">
-            Featured Spotlight
-          </Badge>
+        <div className="relative z-10 w-full px-6 pb-11 sm:px-10 sm:pb-10 lg:px-12 lg:pb-11">
+          <motion.div
+            key={activeMovie.id}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
+            className="max-w-xl"
+          >
+            <h1 className="text-3xl font-bold leading-[1.12] tracking-tight text-white sm:text-4xl lg:text-[42px]">
+              {activeMovie.title}
+            </h1>
 
-          <h1 className="text-4xl font-black tracking-tight text-white sm:text-5xl lg:text-6xl">
-            {movie.title}
-          </h1>
+            <p className="mt-2.5 line-clamp-2 text-sm leading-relaxed text-[#E5E5E5] sm:text-[15px]">
+              {activeMovie.overview}
+            </p>
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium text-[#B3B3B3] sm:text-sm">
-            <span className="inline-flex items-center gap-1 font-semibold text-white">
-              <Star className="h-4 w-4 fill-[#F59E0B] text-[#F59E0B]" aria-hidden="true" />
-              {movie.rating.toFixed(1)}
-            </span>
-            <span aria-hidden="true">&bull;</span>
-            <span>{movie.releaseYear}</span>
-            <span aria-hidden="true">&bull;</span>
-            <span>{movie.runtimeLabel}</span>
-            <span className="rounded border border-[#2E2E2E] bg-[#1F1F1F]/90 px-2 py-0.5 text-xs font-semibold text-white">
-              {movie.maturityRating}
-            </span>
+            <p className="mt-2 flex items-center gap-2 text-xs font-medium text-neutral-300/85">
+              <span>{activeMovie.releaseYear}</span>
+              <span aria-hidden="true">&bull;</span>
+              <span>&#9733; {activeMovie.rating.toFixed(1)}</span>
+              <span aria-hidden="true">&bull;</span>
+              <span>{activeMovie.genres.slice(0, 2).join(', ')}</span>
+            </p>
+
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => onWatchTrailer(activeMovie)}
+                className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-2.5 text-sm font-semibold text-black shadow-sm transition hover:bg-neutral-200"
+              >
+                <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                <span>Play Trailer</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onToggleWatchlist(activeMovie)}
+                aria-pressed={isInWatchlist}
+                className={cn(
+                  'inline-flex items-center gap-2 rounded-md border px-5 py-2.5 text-sm font-semibold backdrop-blur-sm transition',
+                  isInWatchlist
+                    ? 'border-[#E50914] bg-[#E50914]/25 text-white hover:bg-[#E50914]/35'
+                    : 'border-white/20 bg-black/55 text-white hover:bg-white/15',
+                )}
+              >
+                {isInWatchlist ? (
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>{isInWatchlist ? 'In Watchlist' : 'Watchlist'}</span>
+              </button>
+            </div>
+          </motion.div>
+        </div>
+
+        {slides.length > 1 ? (
+          <div
+            role="tablist"
+            aria-label="Featured slides"
+            className="absolute bottom-3.5 right-6 z-20 flex items-center gap-1.5 sm:bottom-8 sm:right-8"
+          >
+            {slides.map((slide, index) => {
+              const isActive = index === safeIndex;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`Show slide ${index + 1}: ${slide.title}`}
+                  onClick={() => setActiveIndex(index)}
+                  className={cn(
+                    'h-1.5 rounded-full transition-all duration-300',
+                    isActive
+                      ? 'w-5 bg-[#E50914]'
+                      : 'w-1.5 bg-white/40 hover:bg-white/75',
+                  )}
+                />
+              );
+            })}
           </div>
-
-          <div className="mt-3 flex flex-wrap gap-2">
-            {movie.genres.map((genre) => (
-              <Badge key={genre} variant="outline">
-                {genre}
-              </Badge>
-            ))}
-          </div>
-
-          <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-[#E5E5E5] sm:text-base lg:text-lg">
-            {movie.overview}
-          </p>
-
-          <div className="mt-7 flex flex-wrap items-center gap-3 sm:gap-4">
-            <button
-              type="button"
-              onClick={() => onWatchTrailer(movie)}
-              className="inline-flex items-center gap-2 rounded-md bg-[#E50914] px-6 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-[#F40612] sm:text-base"
-            >
-              <Play className="h-4 w-4 fill-current sm:h-5 sm:w-5" aria-hidden="true" />
-              Watch Trailer
-            </button>
-
-            <Link
-              to={detailsPath}
-              className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-white/15 px-6 py-3 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/25 sm:text-base"
-            >
-              <Info className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-              More Info
-            </Link>
-          </div>
-        </motion.div>
+        ) : null}
       </div>
     </section>
   );

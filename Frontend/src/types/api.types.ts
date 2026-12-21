@@ -15,6 +15,27 @@ export interface UserProfile {
   createdAt: string;
 }
 
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  personName?: string | null;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface UpdateProfileRequest {
+  personName: string | null;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  expiresAt: string;
+  user: UserProfile;
+}
+
 export interface MovieSummary {
   id: number;
   title: string;
