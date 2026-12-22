@@ -34,6 +34,20 @@ export function extractAuthError(
   const data = error.response?.data as ApiProblemDetails | undefined;
 
   if (!error.response) {
+    if (error.code === 'ECONNABORTED') {
+      return {
+        message: 'Authentication request timed out. Please try again.',
+        fieldErrors: {},
+      };
+    }
+
+    if (axios.isCancel(error) || error.code === 'ERR_CANCELED') {
+      return {
+        message: 'Authentication request was canceled. Please try again.',
+        fieldErrors: {},
+      };
+    }
+
     return {
       message: 'Unable to reach the authentication service. Please ensure Auth.API is running.',
       fieldErrors: {},

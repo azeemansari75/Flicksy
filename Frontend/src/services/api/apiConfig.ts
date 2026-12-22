@@ -19,5 +19,5 @@ export const API_CONFIG = {
     import.meta.env.VITE_MOVIES_API_BASE_URL,
     DEFAULT_MOVIES_API_BASE_URL,
   ),
-  timeoutMs: 15_000,
+  timeoutMs: 30_000,
 } as const;
