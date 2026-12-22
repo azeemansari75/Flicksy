@@ -1,5 +1,5 @@
-import type { CatalogTitle, CatalogMediaType } from '../../types/catalog.types';
-import type { MovieSummary, MovieVideo } from '../../types/api.types';
+import type { CatalogMediaType, CatalogTitle } from '../../types/catalog.types';
+import type { MovieDetails, MovieSummary, MovieVideo } from '../../types/api.types';
 import { createBackdropArtwork, createPosterArtwork } from '../../utils/artwork';
 import { moviesApiClient } from './moviesApiClient';
 
@@ -35,6 +35,15 @@ const TMDB_GENRES: Record<number, string> = {
   37: 'Western',
 };
 
+function formatRuntime(minutes: number | null): string {
+  if (!minutes || minutes <= 0) {
+    return 'Feature Film';
+  }
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+}
+
 export function mapMovieSummaryToCatalogTitle(
   movie: MovieSummary,
   index = 0,
@@ -56,7 +65,7 @@ export function mapMovieSummaryToCatalogTitle(
 
   const backdropUrl = movie.backdrop_path
     ? `${TMDB_BACKDROP_BASE}${movie.backdrop_path}`
-    : createBackdropArtwork(movie.title, index);
+    : createBackdropArtwork(itemTitleOrFallback(movie.title), index);
 
   return {
     id: movie.id,
@@ -74,11 +83,60 @@ export function mapMovieSummaryToCatalogTitle(
   };
 }
 
+function itemTitleOrFallback(title: string): string {
+  return title || 'Flicksy';
+}
+
+export function mapMovieDetailsToCatalogTitle(
+  movie: MovieDetails,
+  index = 0,
+): CatalogTitle {
+  const genres = movie.genres
+    .map((g) => g.name)
+    .filter((name) => Boolean(name))
+    .slice(0, 3);
+  const resolvedGenres = genres.length > 0 ? genres : ['Cinema'];
+
+  const releaseYear = movie.release_date
+    ? Number.parseInt(movie.release_date.slice(0, 4), 10) || new Date().getFullYear()
+    : new Date().getFullYear();
+
+  const posterUrl = movie.poster_path
+    ? `${TMDB_POSTER_BASE}${movie.poster_path}`
+    : createPosterArtwork(movie.title, resolvedGenres[0], index);
+
+  const backdropUrl = movie.backdrop_path
+    ? `${TMDB_BACKDROP_BASE}${movie.backdrop_path}`
+    : createBackdropArtwork(itemTitleOrFallback(movie.title), index);
+
+  return {
+    id: movie.id,
+    mediaType: 'movie',
+    title: movie.title,
+    overview: movie.overview || 'Discover this featured title on Flicksy.',
+    releaseYear,
+    rating: Number(movie.vote_average.toFixed(1)),
+    runtimeLabel: formatRuntime(movie.runtime),
+    maturityRating: movie.adult ? 'R' : 'PG-13',
+    genres: resolvedGenres,
+    posterUrl,
+    backdropUrl,
+    trailerTitle: `${movie.title} — Official Trailer`,
+  };
+}
+
 export async function getPopularMovies(page = 1): Promise<CatalogTitle[]> {
   const { data } = await moviesApiClient.get<PagedMoviesResponse>('/api/movies/popular', {
     params: { page },
   });
   return data.results.map((item, idx) => mapMovieSummaryToCatalogTitle(item, idx));
+}
+
+export async function getMovieDetails(tmdbMovieId: number): Promise<MovieDetails> {
+  const { data } = await moviesApiClient.get<MovieDetails>(
+    `/api/movies/${tmdbMovieId}`,
+  );
+  return data;
 }
 
 export async function getMovieVideos(tmdbMovieId: number): Promise<MovieVideo[]> {

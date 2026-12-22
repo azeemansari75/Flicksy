@@ -7,12 +7,18 @@ import { MovieCard } from './MovieCard';
 interface MovieRowProps {
   row: CatalogRow;
   onWatchTrailer: (item: CatalogTitle) => void;
+  watchlistIds?: ReadonlySet<number>;
+  pendingWatchlistIds?: ReadonlySet<number>;
+  onToggleWatchlist?: (item: CatalogTitle) => void;
   showHeading?: boolean;
 }
 
 export function MovieRow({
   row,
   onWatchTrailer,
+  watchlistIds,
+  pendingWatchlistIds,
+  onToggleWatchlist,
   showHeading = false,
 }: MovieRowProps) {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -95,6 +101,9 @@ export function MovieRow({
               key={`${row.id}-${item.mediaType}-${item.id}`}
               item={item}
               onWatchTrailer={onWatchTrailer}
+              isInWatchlist={Boolean(watchlistIds?.has(item.id))}
+              isWatchlistPending={Boolean(pendingWatchlistIds?.has(item.id))}
+              onToggleWatchlist={onToggleWatchlist}
             />
           ))}
         </div>

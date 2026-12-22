@@ -8,6 +8,7 @@ interface HeroBannerProps {
   movies: CatalogTitle[];
   onWatchTrailer: (movie: CatalogTitle) => void;
   watchlistIds: ReadonlySet<number>;
+  pendingWatchlistIds?: ReadonlySet<number>;
   onToggleWatchlist: (movie: CatalogTitle) => void;
 }
 
@@ -17,6 +18,7 @@ export function HeroBanner({
   movies,
   onWatchTrailer,
   watchlistIds,
+  pendingWatchlistIds,
   onToggleWatchlist,
 }: HeroBannerProps) {
   const slides = movies.slice(0, 5);
@@ -114,20 +116,35 @@ export function HeroBanner({
               <button
                 type="button"
                 onClick={() => onToggleWatchlist(activeMovie)}
+                disabled={Boolean(pendingWatchlistIds?.has(activeMovie.id))}
+                aria-busy={Boolean(pendingWatchlistIds?.has(activeMovie.id))}
                 aria-pressed={isInWatchlist}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-md border px-5 py-2.5 text-sm font-semibold backdrop-blur-sm transition',
+                  'inline-flex items-center gap-2 rounded-md border px-5 py-2.5 text-sm font-semibold backdrop-blur-sm transition disabled:cursor-not-allowed disabled:opacity-60',
                   isInWatchlist
                     ? 'border-[#E50914] bg-[#E50914]/25 text-white hover:bg-[#E50914]/35'
                     : 'border-white/20 bg-black/55 text-white hover:bg-white/15',
                 )}
               >
-                {isInWatchlist ? (
+                {pendingWatchlistIds?.has(activeMovie.id) ? (
+                  <span
+                    className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                    aria-hidden="true"
+                  />
+                ) : isInWatchlist ? (
                   <Check className="h-4 w-4" aria-hidden="true" />
                 ) : (
                   <Plus className="h-4 w-4" aria-hidden="true" />
                 )}
-                <span>{isInWatchlist ? 'In Watchlist' : 'Watchlist'}</span>
+                <span>
+                  {pendingWatchlistIds?.has(activeMovie.id)
+                    ? isInWatchlist
+                      ? 'Removing...'
+                      : 'Adding...'
+                    : isInWatchlist
+                      ? 'Added to My List'
+                      : 'Add to My List'}
+                </span>
               </button>
             </div>
           </motion.div>

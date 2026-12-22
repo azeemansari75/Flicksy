@@ -8,36 +8,19 @@ import { HeroBanner } from '../../components/home/HeroBanner';
 import { MovieRow } from '../../components/home/MovieRow';
 import { TrailerPreviewModal } from '../../components/home/TrailerPreviewModal';
 import { HOMEPAGE_ROWS } from '../../data/mockCatalog';
-import { useAuth } from '../../hooks/useAuth';
-import { authApiClient, getPopularMovies } from '../../services/api';
+import { useWatchlist } from '../../hooks/useWatchlist';
+import { getPopularMovies } from '../../services/api';
 import type { CatalogRow, CatalogTitle } from '../../types/catalog.types';
 
-const WATCHLIST_STORAGE_KEY = 'flicksy_watchlist_ids';
-
-function loadInitialWatchlistIds(): Set<number> {
-  try {
-    const raw = localStorage.getItem(WATCHLIST_STORAGE_KEY);
-    if (!raw) {
-      return new Set<number>();
-    }
-    const parsed = JSON.parse(raw) as unknown;
-    if (Array.isArray(parsed)) {
-      return new Set<number>(
-        parsed.filter((value): value is number => typeof value === 'number'),
-      );
-    }
-  } catch {
-    // Ignore storage read errors.
-  }
-  return new Set<number>();
-}
-
 export function HomePage() {
-  const { isAuthenticated } = useAuth();
   const [selectedTrailer, setSelectedTrailer] = useState<CatalogTitle | null>(null);
-  const [watchlistIds, setWatchlistIds] = useState<Set<number>>(
-    () => loadInitialWatchlistIds(),
-  );
+  const {
+    watchlistIds,
+    pendingMovieIds,
+    toggleWatchlist,
+    mutationError,
+    clearMutationError,
+  } = useWatchlist();
 
   const { data: popularMovies, isLoading } = useQuery({
     queryKey: ['popular-movies'],
@@ -80,32 +63,12 @@ export function HomePage() {
     [catalogMovies],
   );
 
-  const handleToggleWatchlist = useCallback((movie: CatalogTitle): void => {
-    setWatchlistIds((prev) => {
-      const next = new Set(prev);
-      const exists = next.has(movie.id);
-      if (exists) {
-        next.delete(movie.id);
-      } else {
-        next.add(movie.id);
-      }
-
-      try {
-        localStorage.setItem(WATCHLIST_STORAGE_KEY, JSON.stringify([...next]));
-        if (isAuthenticated) {
-          if (exists) {
-            void authApiClient.delete(`/api/watchlist/${movie.id}`);
-          } else {
-            void authApiClient.post('/api/watchlist', { tmdbMovieId: movie.id });
-          }
-        }
-      } catch {
-        // Keep optimistic UI state cleanly even if storage/network is unavailable.
-      }
-
-      return next;
-    });
-  }, [isAuthenticated]);
+  const handleToggleWatchlist = useCallback(
+    (movie: CatalogTitle): void => {
+      void toggleWatchlist(movie.id);
+    },
+    [toggleWatchlist],
+  );
 
   if (isLoading && !popularMovies) {
     return (
@@ -122,11 +85,36 @@ export function HomePage() {
         movies={heroMovies}
         onWatchTrailer={setSelectedTrailer}
         watchlistIds={watchlistIds}
+        pendingWatchlistIds={pendingMovieIds}
         onToggleWatchlist={handleToggleWatchlist}
       />
 
+      {mutationError ? (
+        <div
+          role="alert"
+          className="mx-auto mt-4 flex max-w-screen-2xl items-center justify-between gap-4 px-6 sm:px-10 lg:px-12"
+        >
+          <div className="flex w-full items-center justify-between gap-4 rounded-lg border border-red-500/40 bg-red-950/60 px-4 py-3 text-sm text-red-200">
+            <span>{mutationError}</span>
+            <button
+              type="button"
+              onClick={clearMutationError}
+              className="rounded border border-red-400/30 px-2.5 py-1 text-xs font-medium text-red-100 transition hover:bg-red-500/20"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       <div className="mt-6 sm:mt-7">
-        <MovieRow row={carouselRow} onWatchTrailer={setSelectedTrailer} />
+        <MovieRow
+          row={carouselRow}
+          onWatchTrailer={setSelectedTrailer}
+          watchlistIds={watchlistIds}
+          pendingWatchlistIds={pendingMovieIds}
+          onToggleWatchlist={handleToggleWatchlist}
+        />
       </div>
 
       <TrailerPreviewModal

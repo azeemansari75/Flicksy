@@ -36,6 +36,20 @@ export interface LoginResponse {
   user: UserProfile;
 }
 
+export interface WatchlistItem {
+  tmdbMovieId: number;
+  addedAt: string;
+}
+
+export interface AddToWatchlistRequest {
+  tmdbMovieId: number;
+}
+
+export interface MovieGenre {
+  id: number;
+  name: string;
+}
+
 export interface MovieSummary {
   id: number;
   title: string;
@@ -50,6 +64,29 @@ export interface MovieSummary {
   original_language: string;
   adult: boolean;
   genre_ids: number[];
+}
+
+export interface MovieDetails {
+  id: number;
+  title: string;
+  original_title: string;
+  overview: string;
+  tagline: string | null;
+  poster_path: string | null;
+  backdrop_path: string | null;
+  release_date: string | null;
+  runtime: number | null;
+  status: string | null;
+  vote_average: number;
+  vote_count: number;
+  popularity: number;
+  original_language: string;
+  adult: boolean;
+  budget: number;
+  revenue: number;
+  homepage: string | null;
+  imdb_id: string | null;
+  genres: MovieGenre[];
 }
 
 export interface MovieVideo {

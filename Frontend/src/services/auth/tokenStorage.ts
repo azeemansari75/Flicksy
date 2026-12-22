@@ -119,7 +119,6 @@ export function clearStoredSession(): void {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     localStorage.removeItem(EXPIRES_AT_STORAGE_KEY);
     localStorage.removeItem(USER_STORAGE_KEY);
-    localStorage.removeItem('flicksy_watchlist_ids');
   } catch {
     // Ignore storage removal errors.
   }
