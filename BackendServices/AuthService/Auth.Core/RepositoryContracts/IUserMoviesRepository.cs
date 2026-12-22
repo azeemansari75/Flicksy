@@ -21,6 +21,11 @@ public interface IUserMoviesRepository
         int tmdbMovieId,
         CancellationToken cancellationToken = default);
 
+    Task<int> RemoveHistoryByMovieAsync(
+        Guid userId,
+        int tmdbMovieId,
+        CancellationToken cancellationToken = default);
+
     Task<int> ClearHistoryByUserIdAsync(
         Guid userId,
         CancellationToken cancellationToken = default);

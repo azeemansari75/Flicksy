@@ -9,6 +9,12 @@ export {
   mapMovieSummaryToCatalogTitle,
 } from './moviesApi';
 export {
+  addToHistory,
+  clearHistory,
+  getHistory,
+  removeMovieFromHistory,
+} from './historyApi';
+export {
   addToWatchlist,
   getWatchlist,
   removeFromWatchlist,

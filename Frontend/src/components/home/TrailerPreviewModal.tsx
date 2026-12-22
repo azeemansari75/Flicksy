@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Film, Info, X } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import { useWatchHistory } from '../../hooks/useWatchHistory';
 import { getMovieVideos } from '../../services/api';
 import type { MovieVideo } from '../../types/api.types';
 import type { CatalogTitle } from '../../types/catalog.types';
@@ -30,6 +32,10 @@ function selectPreferredTrailer(videos: MovieVideo[]): MovieVideo | null {
 }
 
 export function TrailerPreviewModal({ movie, onClose }: TrailerPreviewModalProps) {
+  const { user, isAuthenticated } = useAuth();
+  const { recordWatch } = useWatchHistory();
+  const recordedPlaybackKeyRef = useRef<string | null>(null);
+
   const { data: videos, isLoading } = useQuery({
     queryKey: ['movie-videos', movie?.id],
     queryFn: () => getMovieVideos(movie!.id),
@@ -42,6 +48,25 @@ export function TrailerPreviewModal({ movie, onClose }: TrailerPreviewModalProps
     () => (videos ? selectPreferredTrailer(videos) : null),
     [videos],
   );
+
+  useEffect(() => {
+    if (!movie) {
+      recordedPlaybackKeyRef.current = null;
+      return;
+    }
+
+    if (!isAuthenticated || !user?.userId || !preferredTrailer) {
+      return;
+    }
+
+    const playbackKey = `${user.userId}:${movie.id}:${preferredTrailer.key}`;
+    if (recordedPlaybackKeyRef.current === playbackKey) {
+      return;
+    }
+
+    recordedPlaybackKeyRef.current = playbackKey;
+    void recordWatch(movie.id);
+  }, [isAuthenticated, movie, preferredTrailer, recordWatch, user?.userId]);
 
   useEffect(() => {
     if (!movie) {

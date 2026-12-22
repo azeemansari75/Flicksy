@@ -45,6 +45,15 @@ export interface AddToWatchlistRequest {
   tmdbMovieId: number;
 }
 
+export interface WatchHistoryItem {
+  tmdbMovieId: number;
+  watchedAt: string;
+}
+
+export interface AddToHistoryRequest {
+  tmdbMovieId: number;
+}
+
 export interface MovieGenre {
   id: number;
   name: string;

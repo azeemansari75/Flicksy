@@ -13,6 +13,11 @@ public interface IHistoryService
         Guid userId,
         CancellationToken cancellationToken = default);
 
+    Task<bool> RemoveFromHistoryAsync(
+        Guid userId,
+        int tmdbMovieId,
+        CancellationToken cancellationToken = default);
+
     Task ClearHistoryAsync(
         Guid userId,
         CancellationToken cancellationToken = default);

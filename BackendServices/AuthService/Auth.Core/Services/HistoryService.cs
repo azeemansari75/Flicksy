@@ -62,6 +62,29 @@ public class HistoryService : IHistoryService
         return _mapper.Map<IReadOnlyList<WatchHistoryItemResponseDto>>(entries);
     }
 
+    public async Task<bool> RemoveFromHistoryAsync(
+        Guid userId,
+        int tmdbMovieId,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("UserId cannot be empty.", nameof(userId));
+        }
+
+        if (tmdbMovieId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(tmdbMovieId), "TMDB movie ID must be greater than zero.");
+        }
+
+        int removedCount = await _userMoviesRepository.RemoveHistoryByMovieAsync(
+            userId,
+            tmdbMovieId,
+            cancellationToken);
+
+        return removedCount > 0;
+    }
+
     public async Task ClearHistoryAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         if (userId == Guid.Empty)

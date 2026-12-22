@@ -60,6 +60,34 @@ public class HistoryController : ControllerBase
         return Ok(items);
     }
 
+    [HttpDelete("{tmdbMovieId:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RemoveFromHistory(
+        int tmdbMovieId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetAuthenticatedUserId(out Guid userId))
+        {
+            return Unauthorized();
+        }
+
+        if (tmdbMovieId <= 0)
+        {
+            return BadRequest(new { message = "TMDB movie ID must be greater than zero." });
+        }
+
+        bool removed = await _historyService.RemoveFromHistoryAsync(userId, tmdbMovieId, cancellationToken);
+        if (!removed)
+        {
+            return NotFound(new { message = "History entries for the specified movie were not found." });
+        }
+
+        return NoContent();
+    }
+
     [HttpDelete]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

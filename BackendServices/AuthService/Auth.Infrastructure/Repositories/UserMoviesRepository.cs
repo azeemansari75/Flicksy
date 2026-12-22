@@ -120,6 +120,26 @@ public class UserMoviesRepository : IUserMoviesRepository
         return true;
     }
 
+    public async Task<int> RemoveHistoryByMovieAsync(
+        Guid userId,
+        int tmdbMovieId,
+        CancellationToken cancellationToken = default)
+    {
+        List<UserMovie> entries = await _dbContext.UserMovies
+            .Where(um => um.UserId == userId
+                && um.TMDBMovieId == tmdbMovieId
+                && um.Type == UserMovieTypes.History)
+            .ToListAsync(cancellationToken);
+
+        if (entries.Count == 0)
+        {
+            return 0;
+        }
+
+        _dbContext.UserMovies.RemoveRange(entries);
+        return await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<int> ClearHistoryByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         List<UserMovie> historyEntries = await _dbContext.UserMovies
