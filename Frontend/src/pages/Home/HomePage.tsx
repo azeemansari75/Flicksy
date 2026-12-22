@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { useCallback, useMemo, useState } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   HeroBannerSkeleton,
   MovieRowSkeleton,
@@ -9,11 +9,27 @@ import { MovieRow } from '../../components/home/MovieRow';
 import { TrailerPreviewModal } from '../../components/home/TrailerPreviewModal';
 import { HOMEPAGE_ROWS } from '../../data/mockCatalog';
 import { useWatchlist } from '../../hooks/useWatchlist';
-import { getPopularMovies } from '../../services/api';
+import {
+  getPopularMoviesPage,
+  getUpcomingMoviesPage,
+} from '../../services/api';
 import type { CatalogRow, CatalogTitle } from '../../types/catalog.types';
 
+const MAX_POPULAR_PAGES = 6;
+
+const DISCOVERY_ROW_TITLES = [
+  'Top Picks on Flicksy',
+  'Trending Worldwide',
+  'Critically Acclaimed',
+  'Featured Cinema',
+  'More Movies to Discover',
+] as const;
+
 export function HomePage() {
-  const [selectedTrailer, setSelectedTrailer] = useState<CatalogTitle | null>(null);
+  const [selectedTrailer, setSelectedTrailer] = useState<CatalogTitle | null>(
+    null,
+  );
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const {
     watchlistIds,
     pendingMovieIds,
@@ -22,12 +38,47 @@ export function HomePage() {
     clearMutationError,
   } = useWatchlist();
 
-  const { data: popularMovies, isLoading } = useQuery({
-    queryKey: ['popular-movies'],
-    queryFn: () => getPopularMovies(1),
+  const popularQuery = useInfiniteQuery({
+    queryKey: ['popular-movies-paged'],
+    queryFn: ({ pageParam }) => getPopularMoviesPage(pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      const maxPage = Math.min(lastPage.totalPages || 1, MAX_POPULAR_PAGES);
+      return lastPage.page < maxPage ? lastPage.page + 1 : undefined;
+    },
     retry: 1,
     staleTime: 5 * 60 * 1000,
   });
+
+  const upcomingQuery = useQuery({
+    queryKey: ['upcoming-movies', 1],
+    queryFn: () => getUpcomingMoviesPage(1),
+    retry: 1,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = popularQuery;
+
+  useEffect(() => {
+    const sentinel = loadMoreRef.current;
+    if (!sentinel || !hasNextPage) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !isFetchingNextPage) {
+          void fetchNextPage();
+        }
+      },
+      { rootMargin: '400px 0px' },
+    );
+
+    observer.observe(sentinel);
+    return () => {
+      observer.disconnect();
+    };
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   const fallbackMovies = useMemo(() => {
     const seen = new Set<number>();
@@ -43,25 +94,79 @@ export function HomePage() {
     return combined;
   }, []);
 
-  const catalogMovies = useMemo(
-    () =>
-      popularMovies && popularMovies.length > 0 ? popularMovies : fallbackMovies,
-    [popularMovies, fallbackMovies],
-  );
+  const { heroMovies, discoveryRows } = useMemo(() => {
+    const seenIds = new Set<number>();
+    const popularPages = popularQuery.data?.pages ?? [];
+    const firstPopular = popularPages[0]?.items ?? [];
+    const upcomingItems = upcomingQuery.data?.items ?? [];
 
-  const heroMovies = useMemo(
-    () => catalogMovies.slice(0, 5),
-    [catalogMovies],
-  );
+    const hasRealMovies = firstPopular.length > 0 || upcomingItems.length > 0;
+    if (!hasRealMovies) {
+      const hero = fallbackMovies.slice(0, 5);
+      for (const movie of hero) {
+        seenIds.add(movie.id);
+      }
+      const rest = fallbackMovies.filter((item) => !seenIds.has(item.id));
+      return {
+        heroMovies: hero,
+        discoveryRows:
+          rest.length > 0
+            ? [{ id: 'featured-movies', title: 'Featured Movies', items: rest }]
+            : [],
+      };
+    }
 
-  const carouselRow = useMemo<CatalogRow>(
-    () => ({
-      id: 'popular-movies',
-      title: 'Popular Movies',
-      items: catalogMovies.length > 5 ? catalogMovies.slice(5) : catalogMovies,
-    }),
-    [catalogMovies],
-  );
+    const heroSource = firstPopular.length > 0 ? firstPopular : upcomingItems;
+    const hero = heroSource.slice(0, 5);
+    for (const movie of hero) {
+      seenIds.add(movie.id);
+    }
+
+    const takeUnique = (items: CatalogTitle[]): CatalogTitle[] => {
+      const unique: CatalogTitle[] = [];
+      for (const item of items) {
+        if (!seenIds.has(item.id)) {
+          seenIds.add(item.id);
+          unique.push(item);
+        }
+      }
+      return unique;
+    };
+
+    const rows: CatalogRow[] = [];
+
+    const popularRowItems = takeUnique(firstPopular);
+    if (popularRowItems.length > 0) {
+      rows.push({
+        id: 'popular-movies',
+        title: 'Popular Movies',
+        items: popularRowItems,
+      });
+    }
+
+    const upcomingRowItems = takeUnique(upcomingItems);
+    if (upcomingRowItems.length > 0) {
+      rows.push({
+        id: 'upcoming-releases',
+        title: 'Upcoming Releases',
+        items: upcomingRowItems,
+      });
+    }
+
+    popularPages.slice(1).forEach((pageData, idx) => {
+      const pageItems = takeUnique(pageData.items);
+      if (pageItems.length > 0) {
+        rows.push({
+          id: `discover-page-${pageData.page}`,
+          title:
+            DISCOVERY_ROW_TITLES[idx] ?? `More Movies — Page ${pageData.page}`,
+          items: pageItems,
+        });
+      }
+    });
+
+    return { heroMovies: hero, discoveryRows: rows };
+  }, [fallbackMovies, popularQuery.data, upcomingQuery.data]);
 
   const handleToggleWatchlist = useCallback(
     (movie: CatalogTitle): void => {
@@ -70,17 +175,20 @@ export function HomePage() {
     [toggleWatchlist],
   );
 
-  if (isLoading && !popularMovies) {
+  if (popularQuery.isLoading && !popularQuery.data) {
     return (
-      <div className="w-full overflow-x-hidden bg-black pb-14">
+      <div className="w-full overflow-x-clip bg-black pb-12">
         <HeroBannerSkeleton />
-        <MovieRowSkeleton />
+        <div className="mt-6 space-y-8 sm:mt-8">
+          <MovieRowSkeleton />
+          <MovieRowSkeleton />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="w-full overflow-x-hidden bg-black pb-14">
+    <div className="w-full overflow-x-clip bg-black pb-12">
       <HeroBanner
         movies={heroMovies}
         onWatchTrailer={setSelectedTrailer}
@@ -92,7 +200,7 @@ export function HomePage() {
       {mutationError ? (
         <div
           role="alert"
-          className="mx-auto mt-4 flex max-w-screen-2xl items-center justify-between gap-4 px-6 sm:px-10 lg:px-12"
+          className="mx-auto mt-4 flex max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-7 lg:px-10"
         >
           <div className="flex w-full items-center justify-between gap-4 rounded-lg border border-red-500/40 bg-red-950/60 px-4 py-3 text-sm text-red-200">
             <span>{mutationError}</span>
@@ -107,15 +215,27 @@ export function HomePage() {
         </div>
       ) : null}
 
-      <div className="mt-6 sm:mt-7">
-        <MovieRow
-          row={carouselRow}
-          onWatchTrailer={setSelectedTrailer}
-          watchlistIds={watchlistIds}
-          pendingWatchlistIds={pendingMovieIds}
-          onToggleWatchlist={handleToggleWatchlist}
-        />
+      <div className="mt-6 space-y-8 sm:mt-8 sm:space-y-10">
+        {discoveryRows.map((row) => (
+          <MovieRow
+            key={row.id}
+            row={row}
+            showHeading
+            onWatchTrailer={setSelectedTrailer}
+            watchlistIds={watchlistIds}
+            pendingWatchlistIds={pendingMovieIds}
+            onToggleWatchlist={handleToggleWatchlist}
+          />
+        ))}
       </div>
+
+      {isFetchingNextPage ? (
+        <div className="mt-8">
+          <MovieRowSkeleton />
+        </div>
+      ) : null}
+
+      <div ref={loadMoreRef} className="h-4 w-full" aria-hidden="true" />
 
       <TrailerPreviewModal
         movie={selectedTrailer}

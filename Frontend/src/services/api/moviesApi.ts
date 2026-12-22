@@ -125,11 +125,54 @@ export function mapMovieDetailsToCatalogTitle(
   };
 }
 
+export interface PagedCatalogMovies {
+  page: number;
+  totalPages: number;
+  totalResults: number;
+  items: CatalogTitle[];
+}
+
+export async function getPopularMoviesPage(
+  page = 1,
+): Promise<PagedCatalogMovies> {
+  const { data } = await moviesApiClient.get<PagedMoviesResponse>(
+    '/api/movies/popular',
+    {
+      params: { page },
+    },
+  );
+  return {
+    page: data.page,
+    totalPages: data.total_pages,
+    totalResults: data.total_results,
+    items: data.results.map((item, idx) =>
+      mapMovieSummaryToCatalogTitle(item, idx),
+    ),
+  };
+}
+
+export async function getUpcomingMoviesPage(
+  page = 1,
+): Promise<PagedCatalogMovies> {
+  const { data } = await moviesApiClient.get<PagedMoviesResponse>(
+    '/api/movies/upcoming',
+    {
+      params: { page },
+    },
+  );
+  return {
+    page: data.page,
+    totalPages: data.total_pages,
+    totalResults: data.total_results,
+    items: data.results.map((item, idx) =>
+      mapMovieSummaryToCatalogTitle(item, idx),
+    ),
+  };
+}
+
 export async function getPopularMovies(page = 1): Promise<CatalogTitle[]> {
-  const { data } = await moviesApiClient.get<PagedMoviesResponse>('/api/movies/popular', {
-    params: { page },
-  });
-  return data.results.map((item, idx) => mapMovieSummaryToCatalogTitle(item, idx));
+  const result = await getPopularMoviesPage(page);
+  return result.items;
 }
 
 export async function getMovieDetails(tmdbMovieId: number): Promise<MovieDetails> {

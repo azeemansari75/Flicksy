@@ -1,6 +1,6 @@
 import { AlertCircle, Eye, EyeOff, Loader2, UserPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { LoadingSpinner } from '../../components/common/LoadingSpinner';
 import { useAuth } from '../../hooks/useAuth';
 import { ROUTE_PATHS } from '../../routes/routePaths';
@@ -9,9 +9,15 @@ import { cn } from '../../utils/cn';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+interface RegisterLocationState {
+  from?: string;
+}
+
 export function RegisterPage() {
   const { isAuthenticated, isHydrating, register } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
+  const locationState = (location.state as RegisterLocationState | null) ?? null;
 
   const [personName, setPersonName] = useState('');
   const [email, setEmail] = useState('');
@@ -91,6 +97,7 @@ export function RegisterPage() {
       navigate(ROUTE_PATHS.LOGIN, {
         replace: true,
         state: {
+          from: locationState?.from,
           registeredEmail: trimmedEmail,
           registrationSuccess: true,
         },

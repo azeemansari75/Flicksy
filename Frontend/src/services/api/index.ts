@@ -5,8 +5,11 @@ export {
   getMovieDetails,
   getMovieVideos,
   getPopularMovies,
+  getPopularMoviesPage,
+  getUpcomingMoviesPage,
   mapMovieDetailsToCatalogTitle,
   mapMovieSummaryToCatalogTitle,
+  type PagedCatalogMovies,
 } from './moviesApi';
 export {
   addToHistory,

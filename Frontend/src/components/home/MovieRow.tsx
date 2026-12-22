@@ -94,7 +94,7 @@ export function MovieRow({
           onScroll={updateScrollButtons}
           tabIndex={0}
           aria-label={`${row.title} carousel`}
-          className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth py-1 lg:gap-5"
+          className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-hidden scroll-smooth py-1 lg:gap-5"
         >
           {row.items.map((item) => (
             <MovieCard
