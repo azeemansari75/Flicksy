@@ -1,7 +1,37 @@
+import axios from 'axios';
 import type { CatalogMediaType, CatalogTitle } from '../../types/catalog.types';
-import type { MovieDetails, MovieSummary, MovieVideo } from '../../types/api.types';
+import type {
+  ApiProblemDetails,
+  MovieDetails,
+  MovieSummary,
+  MovieVideo,
+} from '../../types/api.types';
 import { createBackdropArtwork, createPosterArtwork } from '../../utils/artwork';
 import { moviesApiClient } from './moviesApiClient';
+
+export function extractMoviesError(
+  error: unknown,
+  fallbackMessage = 'Unable to load movies right now.',
+): string {
+  if (!axios.isAxiosError(error)) {
+    return fallbackMessage;
+  }
+
+  if (!error.response) {
+    if (error.code === 'ECONNABORTED') {
+      return 'Movie catalog request timed out. Please try again.';
+    }
+    return 'Unable to reach the movie catalog service. Please ensure Movies.API is running.';
+  }
+
+  const data = error.response.data as ApiProblemDetails | undefined;
+  return (
+    data?.message?.trim() ||
+    data?.detail?.trim() ||
+    data?.title?.trim() ||
+    fallbackMessage
+  );
+}
 
 interface PagedMoviesResponse {
   page: number;
@@ -73,6 +103,7 @@ export function mapMovieSummaryToCatalogTitle(
     title: movie.title,
     overview: movie.overview || 'Discover this featured title on Flicksy.',
     releaseYear,
+    releaseDate: movie.release_date,
     rating: Number(movie.vote_average.toFixed(1)),
     runtimeLabel: 'Feature Film',
     maturityRating: movie.adult ? 'R' : 'PG-13',
@@ -115,6 +146,7 @@ export function mapMovieDetailsToCatalogTitle(
     title: movie.title,
     overview: movie.overview || 'Discover this featured title on Flicksy.',
     releaseYear,
+    releaseDate: movie.release_date,
     rating: Number(movie.vote_average.toFixed(1)),
     runtimeLabel: formatRuntime(movie.runtime),
     maturityRating: movie.adult ? 'R' : 'PG-13',
@@ -158,6 +190,26 @@ export async function getUpcomingMoviesPage(
     '/api/movies/upcoming',
     {
       params: { page },
+    },
+  );
+  return {
+    page: data.page,
+    totalPages: data.total_pages,
+    totalResults: data.total_results,
+    items: data.results.map((item, idx) =>
+      mapMovieSummaryToCatalogTitle(item, idx),
+    ),
+  };
+}
+
+export async function searchMoviesPage(
+  query: string,
+  page = 1,
+): Promise<PagedCatalogMovies> {
+  const { data } = await moviesApiClient.get<PagedMoviesResponse>(
+    '/api/movies/search',
+    {
+      params: { query, page },
     },
   );
   return {

@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MainLayout } from '../components/layout/MainLayout';
 import { HistoryPage } from '../pages/History/HistoryPage';
 import { HomePage } from '../pages/Home/HomePage';
@@ -11,7 +11,6 @@ import { ProfilePage } from '../pages/Profile/ProfilePage';
 import { RegisterPage } from '../pages/Register/RegisterPage';
 import { SearchPage } from '../pages/Search/SearchPage';
 import { TrendingPage } from '../pages/Trending/TrendingPage';
-import { TvDetailsPage } from '../pages/TvDetails/TvDetailsPage';
 import { TvShowsPage } from '../pages/TvShows/TvShowsPage';
 import { UpcomingPage } from '../pages/Upcoming/UpcomingPage';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -29,7 +28,10 @@ export function AppRouter() {
           <Route path={ROUTE_PATHS.UPCOMING} element={<UpcomingPage />} />
           <Route path={ROUTE_PATHS.SEARCH} element={<SearchPage />} />
           <Route path={ROUTE_PATHS.MOVIE_DETAILS} element={<MovieDetailsPage />} />
-          <Route path={ROUTE_PATHS.TV_DETAILS} element={<TvDetailsPage />} />
+          <Route
+            path={ROUTE_PATHS.TV_DETAILS}
+            element={<Navigate to={ROUTE_PATHS.MOVIES} replace />}
+          />
           <Route element={<ProtectedRoute />}>
             <Route path={ROUTE_PATHS.MY_LIST} element={<MyListPage />} />
             <Route path={ROUTE_PATHS.HISTORY} element={<HistoryPage />} />

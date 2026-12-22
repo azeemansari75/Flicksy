@@ -1,20 +1,19 @@
 import { Flame } from 'lucide-react';
-import { PlaceholderPageShell } from '../../components/ui/PlaceholderPageShell';
-import { ROUTE_PATHS } from '../../routes/routePaths';
+import { PagedMoviesCatalog } from '../../components/movies/PagedMoviesCatalog';
+import { getPopularMoviesPage } from '../../services/api';
 
 export function TrendingPage() {
   return (
-    <PlaceholderPageShell
-      eyebrow="Hot Right Now"
-      title="Trending"
-      description="Explore the most-watched and highest-momentum movies across audiences right now."
-      icon={<Flame className="h-6 w-6" aria-hidden="true" />}
-      routeLabel="/trending"
-      primaryAction={{ label: 'Browse Upcoming', to: ROUTE_PATHS.UPCOMING }}
-      plannedFeatures={[
-        { label: 'Popularity Feed', detail: 'Powered by TMDB popular/trending endpoints.' },
-        { label: 'Instant Trailers', detail: 'Zero-friction preview of trending official trailers.' },
-      ]}
+    <PagedMoviesCatalog
+      eyebrow="Popular & Trending"
+      title="Trending Movies"
+      description="High-momentum films audiences are discovering right now, powered by Flicksy's popular movie catalog."
+      badgeLabel="trending"
+      icon={<Flame className="h-4 w-4 text-[#E50914]" aria-hidden="true" />}
+      queryKey={['trending-catalog-paged']}
+      fetchPage={getPopularMoviesPage}
+      emptyTitle="No trending titles found"
+      emptyDescription="Popular and trending movie feeds are temporarily unavailable."
     />
   );
 }

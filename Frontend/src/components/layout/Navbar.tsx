@@ -10,7 +10,6 @@ import {
   LogIn,
   LogOut,
   Search,
-  Tv,
   User,
   UserPlus,
 } from 'lucide-react';
@@ -28,7 +27,6 @@ const ACCOUNT_LINKS = [
 
 const BROWSE_LINKS = [
   { label: 'Movies', to: ROUTE_PATHS.MOVIES, icon: Film },
-  { label: 'TV Shows', to: ROUTE_PATHS.TV_SHOWS, icon: Tv },
   { label: 'Trending', to: ROUTE_PATHS.TRENDING, icon: Flame },
   { label: 'Upcoming', to: ROUTE_PATHS.UPCOMING, icon: Compass },
 ] as const;

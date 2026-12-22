@@ -2,6 +2,7 @@ export { API_CONFIG } from './apiConfig';
 export { authApiClient } from './authApiClient';
 export { moviesApiClient } from './moviesApiClient';
 export {
+  extractMoviesError,
   getMovieDetails,
   getMovieVideos,
   getPopularMovies,
@@ -9,6 +10,7 @@ export {
   getUpcomingMoviesPage,
   mapMovieDetailsToCatalogTitle,
   mapMovieSummaryToCatalogTitle,
+  searchMoviesPage,
   type PagedCatalogMovies,
 } from './moviesApi';
 export {

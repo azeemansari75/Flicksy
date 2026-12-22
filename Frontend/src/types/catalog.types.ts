@@ -6,6 +6,7 @@ export interface CatalogTitle {
   title: string;
   overview: string;
   releaseYear: number;
+  releaseDate?: string | null;
   rating: number;
   runtimeLabel: string;
   maturityRating: string;
