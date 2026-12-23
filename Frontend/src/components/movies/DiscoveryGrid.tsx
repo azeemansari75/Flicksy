@@ -55,7 +55,7 @@ export function DiscoveryGrid({
   showReleaseDate = false,
 }: DiscoveryGridProps) {
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-5">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 md:grid-cols-4 lg:grid-cols-5">
       {items.map((item) => {
         const detailsPath = `/movie/${item.id}`;
         const isInWatchlist = watchlistIds.has(item.id);
@@ -181,7 +181,7 @@ export function DiscoveryGrid({
               </div>
             </div>
 
-            <div className="flex flex-1 flex-col justify-between gap-2 p-3">
+            <div className="flex flex-1 flex-col justify-between gap-2 p-2.5 sm:p-3">
               <div>
                 <Link
                   to={detailsPath}
@@ -193,28 +193,30 @@ export function DiscoveryGrid({
                   {showReleaseDate ? (
                     <>
                       <Calendar className="h-3 w-3 shrink-0" aria-hidden="true" />
-                      <span>{formatReleaseDate(item.releaseDate, item.releaseYear)}</span>
+                      <span className="truncate">
+                        {formatReleaseDate(item.releaseDate, item.releaseYear)}
+                      </span>
                     </>
                   ) : (
-                    <span>
+                    <span className="truncate">
                       {item.releaseYear} &bull; {item.genres[0] ?? 'Cinema'}
                     </span>
                   )}
                 </p>
               </div>
 
-              <div className="flex items-center gap-1.5 md:hidden">
+              <div className="flex min-w-0 items-center gap-1.5 md:hidden">
                 <button
                   type="button"
                   onClick={() => onWatchTrailer(item)}
-                  className="inline-flex flex-1 items-center justify-center gap-1 rounded bg-white px-2.5 py-1.5 text-xs font-semibold text-black transition hover:bg-neutral-200"
+                  className="inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded bg-white px-2 py-1.5 text-[11px] font-semibold text-black transition hover:bg-neutral-200"
                 >
-                  <Play className="h-3 w-3 fill-current" aria-hidden="true" />
-                  <span>Trailer</span>
+                  <Play className="h-3 w-3 shrink-0 fill-current" aria-hidden="true" />
+                  <span className="truncate">Trailer</span>
                 </button>
                 <Link
                   to={detailsPath}
-                  className="inline-flex items-center justify-center rounded border border-white/20 bg-black/60 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/15"
+                  className="inline-flex shrink-0 items-center justify-center rounded border border-white/20 bg-black/60 px-2 py-1.5 text-[11px] font-semibold text-white transition hover:bg-white/15"
                 >
                   Info
                 </Link>

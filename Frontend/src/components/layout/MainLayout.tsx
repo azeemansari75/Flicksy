@@ -1,6 +1,16 @@
+import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
+import { LoadingSpinner } from '../common/LoadingSpinner';
 import { Footer } from './Footer';
 import { Navbar } from './Navbar';
+
+function RouteLoadingFallback() {
+  return (
+    <div className="flex min-h-[65vh] items-center justify-center bg-black px-4">
+      <LoadingSpinner size="lg" label="Loading..." />
+    </div>
+  );
+}
 
 export function MainLayout() {
   return (
@@ -13,7 +23,9 @@ export function MainLayout() {
       </a>
       <Navbar />
       <main id="main-content" className="flex-1 pt-16">
-        <Outlet />
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <Outlet />
+        </Suspense>
       </main>
       <Footer />
     </div>

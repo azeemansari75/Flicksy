@@ -1,5 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { EmptyState } from '../../components/common/EmptyState';
+import { ErrorState } from '../../components/common/ErrorState';
 import {
   HeroBannerSkeleton,
   MovieRowSkeleton,
@@ -7,9 +9,9 @@ import {
 import { HeroBanner } from '../../components/home/HeroBanner';
 import { MovieRow } from '../../components/home/MovieRow';
 import { TrailerPreviewModal } from '../../components/home/TrailerPreviewModal';
-import { HOMEPAGE_ROWS } from '../../data/mockCatalog';
 import { useWatchlist } from '../../hooks/useWatchlist';
 import {
+  extractMoviesError,
   getPopularMoviesPage,
   getUpcomingMoviesPage,
 } from '../../services/api';
@@ -80,40 +82,14 @@ export function HomePage() {
     };
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-  const fallbackMovies = useMemo(() => {
-    const seen = new Set<number>();
-    const combined: CatalogTitle[] = [];
-    for (const row of HOMEPAGE_ROWS) {
-      for (const item of row.items) {
-        if (!seen.has(item.id)) {
-          seen.add(item.id);
-          combined.push(item);
-        }
-      }
-    }
-    return combined;
-  }, []);
-
   const { heroMovies, discoveryRows } = useMemo(() => {
     const seenIds = new Set<number>();
     const popularPages = popularQuery.data?.pages ?? [];
     const firstPopular = popularPages[0]?.items ?? [];
     const upcomingItems = upcomingQuery.data?.items ?? [];
 
-    const hasRealMovies = firstPopular.length > 0 || upcomingItems.length > 0;
-    if (!hasRealMovies) {
-      const hero = fallbackMovies.slice(0, 5);
-      for (const movie of hero) {
-        seenIds.add(movie.id);
-      }
-      const rest = fallbackMovies.filter((item) => !seenIds.has(item.id));
-      return {
-        heroMovies: hero,
-        discoveryRows:
-          rest.length > 0
-            ? [{ id: 'featured-movies', title: 'Featured Movies', items: rest }]
-            : [],
-      };
+    if (firstPopular.length === 0 && upcomingItems.length === 0) {
+      return { heroMovies: [], discoveryRows: [] };
     }
 
     const heroSource = firstPopular.length > 0 ? firstPopular : upcomingItems;
@@ -166,7 +142,7 @@ export function HomePage() {
     });
 
     return { heroMovies: hero, discoveryRows: rows };
-  }, [fallbackMovies, popularQuery.data, upcomingQuery.data]);
+  }, [popularQuery.data, upcomingQuery.data]);
 
   const handleToggleWatchlist = useCallback(
     (movie: CatalogTitle): void => {
@@ -184,6 +160,47 @@ export function HomePage() {
           <MovieRowSkeleton />
         </div>
       </div>
+    );
+  }
+
+  if (popularQuery.isError && heroMovies.length === 0) {
+    return (
+      <section className="mx-auto max-w-[1440px] px-4 py-14 sm:px-7 lg:px-10">
+        <ErrorState
+          title="Could not load Flicksy catalog"
+          message={extractMoviesError(
+            popularQuery.error,
+            'Unable to load movies right now. Please try again.',
+          )}
+          onRetry={() => {
+            void popularQuery.refetch();
+            void upcomingQuery.refetch();
+          }}
+        />
+      </section>
+    );
+  }
+
+  if (heroMovies.length === 0 && discoveryRows.length === 0) {
+    return (
+      <section className="mx-auto max-w-[1440px] px-4 py-14 sm:px-7 lg:px-10">
+        <EmptyState
+          title="No movies available"
+          description="Our movie catalog did not return any titles right now."
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                void popularQuery.refetch();
+                void upcomingQuery.refetch();
+              }}
+              className="rounded-md bg-[#E50914] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#F40612]"
+            >
+              Retry
+            </button>
+          }
+        />
+      </section>
     );
   }
 

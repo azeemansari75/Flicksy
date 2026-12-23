@@ -12,6 +12,7 @@ import {
   Search,
   User,
   UserPlus,
+  X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -35,11 +36,13 @@ export function Navbar() {
   const { user, isAuthenticated, isHydrating, logout } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [openPathname, setOpenPathname] = useState<string | null>(null);
+  const [mobileSearchPathname, setMobileSearchPathname] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
   const isProfileOpen = openPathname === pathname;
+  const isMobileSearchOpen = mobileSearchPathname === pathname;
   const displayName = user?.personName?.trim() || user?.email || '';
   const avatarInitial = displayName.charAt(0).toUpperCase() || 'U';
 
@@ -73,6 +76,7 @@ export function Navbar() {
 
   const handleSearchSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
+    setMobileSearchPathname(null);
     const trimmed = searchQuery.trim();
     if (trimmed) {
       navigate(`${ROUTE_PATHS.SEARCH}?query=${encodeURIComponent(trimmed)}`);
@@ -104,10 +108,10 @@ export function Navbar() {
           <form
             onSubmit={handleSearchSubmit}
             role="search"
-            className="relative min-w-0 flex-1 max-w-[180px] sm:max-w-[250px]"
+            className="relative hidden min-w-0 flex-1 sm:block sm:max-w-[250px]"
           >
             <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373] sm:left-3"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]"
               aria-hidden="true"
             />
             <input
@@ -116,12 +120,27 @@ export function Navbar() {
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Search movies..."
               aria-label="Search movies"
-              className="h-9 w-full rounded-md border border-white/10 bg-[#161616] pl-8 pr-2.5 text-xs text-white placeholder-[#737373] transition-colors focus:border-white/25 focus:bg-[#1D1D1D] focus:outline-none sm:pl-9 sm:pr-3 sm:text-sm"
+              className="h-9 w-full rounded-md border border-white/10 bg-[#161616] pl-9 pr-3 text-sm text-white placeholder-[#737373] transition-colors focus:border-white/25 focus:bg-[#1D1D1D] focus:outline-none"
             />
           </form>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-4">
+          <button
+            type="button"
+            onClick={() =>
+              setMobileSearchPathname((prev) => (prev === pathname ? null : pathname))
+            }
+            aria-expanded={isMobileSearchOpen}
+            aria-label={isMobileSearchOpen ? 'Close search bar' : 'Search movies'}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/15 bg-[#161616] text-white transition hover:bg-white/10 sm:hidden"
+          >
+            {isMobileSearchOpen ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Search className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
           <NavLink
             to={ROUTE_PATHS.HOME}
             end
@@ -263,6 +282,38 @@ export function Navbar() {
           )}
         </div>
       </div>
+
+      {isMobileSearchOpen ? (
+        <div className="border-t border-white/10 bg-black px-4 py-2.5 sm:hidden">
+          <form
+            onSubmit={handleSearchSubmit}
+            role="search"
+            className="flex items-center gap-2"
+          >
+            <div className="relative min-w-0 flex-1">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                autoFocus
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Search movies..."
+                aria-label="Search movies mobile"
+                className="h-9 w-full rounded-md border border-white/15 bg-[#161616] pl-9 pr-3 text-sm text-white placeholder-[#737373] transition-colors focus:border-white/30 focus:bg-[#1D1D1D] focus:outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              className="h-9 shrink-0 rounded-md bg-[#E50914] px-3 text-xs font-semibold text-white transition hover:bg-[#F40612]"
+            >
+              Go
+            </button>
+          </form>
+        </div>
+      ) : null}
     </header>
   );
 }

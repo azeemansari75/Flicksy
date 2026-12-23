@@ -202,6 +202,7 @@ export function HistoryPage() {
           {items.map((item, index) => {
             const detailState = detailsByMovieId.get(item.tmdbMovieId);
             const details = detailState?.data;
+            const isDetailLoading = Boolean(detailState?.isLoading);
             const isRemoving =
               isClearing || pendingMovieIds.has(item.tmdbMovieId);
             const watchCount = watchCountsByMovieId.get(item.tmdbMovieId) ?? 1;
@@ -210,6 +211,7 @@ export function HistoryPage() {
               : null;
             const releaseYear = formatYear(details?.release_date);
             const title = details?.title ?? `Movie #${item.tmdbMovieId}`;
+            const accessibleTitle = details?.title ?? `watched movie ${item.tmdbMovieId}`;
             const catalogMovie = details
               ? mapMovieDetailsToCatalogTitle(details, index)
               : null;
@@ -221,11 +223,16 @@ export function HistoryPage() {
               >
                 <Link
                   to={`/movie/${item.tmdbMovieId}`}
-                  aria-label={`View details for ${title}`}
+                  aria-label={`View details for ${accessibleTitle}`}
                   className="relative block aspect-[2/3] w-full overflow-hidden bg-[#141414]"
                 >
-                  {detailState?.isLoading ? (
-                    <div className="h-full w-full animate-pulse bg-[#262626]" />
+                  {isDetailLoading ? (
+                    <div
+                      aria-hidden="true"
+                      className="flex h-full w-full animate-pulse flex-col justify-end bg-[#262626] p-3"
+                    >
+                      <div className="h-3 w-2/3 rounded bg-white/10" />
+                    </div>
                   ) : posterUrl ? (
                     <img
                       src={posterUrl}
@@ -254,31 +261,45 @@ export function HistoryPage() {
 
                 <div className="flex flex-1 flex-col justify-between gap-3 p-3.5">
                   <div>
-                    <Link
-                      to={`/movie/${item.tmdbMovieId}`}
-                      className="line-clamp-1 text-sm font-semibold text-white transition hover:text-[#E50914]"
-                    >
-                      {title}
-                    </Link>
+                    {isDetailLoading ? (
+                      <div aria-label="Loading movie details" className="space-y-2">
+                        <div className="h-4 w-4/5 animate-pulse rounded bg-[#2A2A2A]" />
+                        <div className="h-3 w-3/5 animate-pulse rounded bg-[#262626]" />
+                      </div>
+                    ) : (
+                      <>
+                        <Link
+                          to={`/movie/${item.tmdbMovieId}`}
+                          className="line-clamp-1 text-sm font-semibold text-white transition hover:text-[#E50914]"
+                        >
+                          {title}
+                        </Link>
 
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#B3B3B3]">
-                      {releaseYear ? <span>{releaseYear}</span> : null}
-                      {releaseYear ? <span aria-hidden="true">•</span> : null}
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                        <span>{formatWatchedTimestamp(item.watchedAt)}</span>
-                      </span>
-                    </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#B3B3B3]">
+                          {releaseYear ? <span>{releaseYear}</span> : null}
+                          {releaseYear ? <span aria-hidden="true">•</span> : null}
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span>{formatWatchedTimestamp(item.watchedAt)}</span>
+                          </span>
+                        </div>
 
-                    {detailState?.isError ? (
-                      <p className="mt-1 text-xs text-amber-300">
-                        Metadata temporarily unavailable
-                      </p>
-                    ) : null}
+                        {detailState?.isError ? (
+                          <p className="mt-1 text-xs text-amber-300">
+                            Metadata temporarily unavailable
+                          </p>
+                        ) : null}
+                      </>
+                    )}
                   </div>
 
                   <div className="flex flex-col gap-2">
-                    {catalogMovie ? (
+                    {isDetailLoading ? (
+                      <div
+                        aria-hidden="true"
+                        className="h-8 w-full animate-pulse rounded-md bg-[#2A2A2A]"
+                      />
+                    ) : catalogMovie ? (
                       <button
                         type="button"
                         onClick={() => setSelectedTrailer(catalogMovie)}
@@ -299,12 +320,12 @@ export function HistoryPage() {
                       aria-busy={isRemoving}
                       aria-label={
                         watchCount > 1
-                          ? `Remove all ${watchCount} watches of ${title} from History`
-                          : `Remove ${title} from History`
+                          ? `Remove all ${watchCount} watches of ${accessibleTitle} from History`
+                          : `Remove ${accessibleTitle} from History`
                       }
                       title={
                         watchCount > 1
-                          ? `Removes all ${watchCount} history entries for ${title}`
+                          ? `Removes all ${watchCount} history entries for ${accessibleTitle}`
                           : undefined
                       }
                       className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-white/15 bg-black/50 px-3 py-2 text-xs font-semibold text-neutral-200 transition hover:border-[#E50914] hover:bg-[#E50914]/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"

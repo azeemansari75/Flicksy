@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Play, Plus } from 'lucide-react';
+import { Check, Info, Play, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { CatalogTitle } from '../../types/catalog.types';
 import { cn } from '../../utils/cn';
 
@@ -103,7 +104,7 @@ export function HeroBanner({
               <span>{activeMovie.genres.slice(0, 2).join(', ')}</span>
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="mt-5 flex flex-wrap items-center gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => onWatchTrailer(activeMovie)}
@@ -112,6 +113,14 @@ export function HeroBanner({
                 <Play className="h-4 w-4 fill-current" aria-hidden="true" />
                 <span>Play Trailer</span>
               </button>
+
+              <Link
+                to={`/movie/${activeMovie.id}`}
+                className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-black/55 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/15"
+              >
+                <Info className="h-4 w-4" aria-hidden="true" />
+                <span>More Info</span>
+              </Link>
 
               <button
                 type="button"

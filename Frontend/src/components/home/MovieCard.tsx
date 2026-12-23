@@ -50,6 +50,16 @@ export function MovieCard({
           </div>
         </Link>
 
+        <button
+          type="button"
+          onClick={() => onWatchTrailer(item)}
+          aria-label={`Play trailer for ${item.title}`}
+          className="absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 rounded-md border border-white/25 bg-black/80 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm transition hover:bg-[#E50914] md:hidden"
+        >
+          <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+          <span>Trailer</span>
+        </button>
+
         {onToggleWatchlist ? (
           <button
             type="button"
@@ -105,7 +115,17 @@ export function MovieCard({
               <Info className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
-          {onToggleWatchlist ? (
+          <button
+          type="button"
+          onClick={() => onWatchTrailer(item)}
+          aria-label={`Play trailer for ${item.title}`}
+          className="absolute bottom-2 left-2 z-10 inline-flex items-center gap-1 rounded-md border border-white/25 bg-black/80 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm transition hover:bg-[#E50914] md:hidden"
+        >
+          <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+          <span>Trailer</span>
+        </button>
+
+        {onToggleWatchlist ? (
             <button
               type="button"
               onClick={() => onToggleWatchlist(item)}

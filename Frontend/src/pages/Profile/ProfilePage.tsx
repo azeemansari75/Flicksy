@@ -343,12 +343,14 @@ export function ProfilePage() {
                 </dd>
               </div>
 
-              <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <dt className="flex items-center gap-2 text-sm font-medium text-[#B3B3B3]">
+              <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <dt className="flex shrink-0 items-center gap-2 text-sm font-medium text-[#B3B3B3]">
                   <Mail className="h-4 w-4 text-[#737373]" aria-hidden="true" />
                   <span>Email Address</span>
                 </dt>
-                <dd className="text-sm font-semibold text-white">{user.email}</dd>
+                <dd className="min-w-0 break-all text-sm font-semibold text-white sm:text-right">
+                  {user.email}
+                </dd>
               </div>
 
               <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-center sm:justify-between">
