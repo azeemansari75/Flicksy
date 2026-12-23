@@ -2,6 +2,7 @@ using Auth.Core.DTOs.Responses;
 
 namespace Auth.Core.ServiceContracts;
 
+// Defines business operations for managing a user's saved Watchlist.
 public interface IWatchlistService
 {
     Task<AddToWatchlistResult> AddToWatchlistAsync(

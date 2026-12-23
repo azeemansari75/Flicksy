@@ -5,17 +5,8 @@ import { HomePage } from '../pages/Home/HomePage';
 import { ProtectedRoute } from './ProtectedRoute';
 import { ROUTE_PATHS } from './routePaths';
 
-const MoviesPage = lazy(() =>
-  import('../pages/Movies/MoviesPage').then((m) => ({ default: m.MoviesPage })),
-);
 const TvShowsPage = lazy(() =>
   import('../pages/TvShows/TvShowsPage').then((m) => ({ default: m.TvShowsPage })),
-);
-const TrendingPage = lazy(() =>
-  import('../pages/Trending/TrendingPage').then((m) => ({ default: m.TrendingPage })),
-);
-const UpcomingPage = lazy(() =>
-  import('../pages/Upcoming/UpcomingPage').then((m) => ({ default: m.UpcomingPage })),
 );
 const SearchPage = lazy(() =>
   import('../pages/Search/SearchPage').then((m) => ({ default: m.SearchPage })),
@@ -50,15 +41,12 @@ export function AppRouter() {
       <Routes>
         <Route element={<MainLayout />}>
           <Route path={ROUTE_PATHS.HOME} element={<HomePage />} />
-          <Route path={ROUTE_PATHS.MOVIES} element={<MoviesPage />} />
           <Route path={ROUTE_PATHS.TV_SHOWS} element={<TvShowsPage />} />
-          <Route path={ROUTE_PATHS.TRENDING} element={<TrendingPage />} />
-          <Route path={ROUTE_PATHS.UPCOMING} element={<UpcomingPage />} />
           <Route path={ROUTE_PATHS.SEARCH} element={<SearchPage />} />
           <Route path={ROUTE_PATHS.MOVIE_DETAILS} element={<MovieDetailsPage />} />
           <Route
             path={ROUTE_PATHS.TV_DETAILS}
-            element={<Navigate to={ROUTE_PATHS.MOVIES} replace />}
+            element={<Navigate to={ROUTE_PATHS.HOME} replace />}
           />
           <Route element={<ProtectedRoute />}>
             <Route path={ROUTE_PATHS.MY_LIST} element={<MyListPage />} />

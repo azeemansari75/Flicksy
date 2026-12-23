@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Auth.Infrastructure.Repositories;
 
+// Manages Watchlist and History rows in the FlicksyMovies table for a specific user.
 public class UserMoviesRepository : IUserMoviesRepository
 {
     private readonly ApplicationDbContext _dbContext;
@@ -16,6 +17,7 @@ public class UserMoviesRepository : IUserMoviesRepository
         _dbContext = dbContext;
     }
 
+    // Inserts a Watchlist or History row and catches duplicate Watchlist constraints.
     public async Task<UserMovie> AddAsync(UserMovie userMovie, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(userMovie);
@@ -32,6 +34,7 @@ public class UserMoviesRepository : IUserMoviesRepository
             userMovie.Id = Guid.NewGuid();
         }
 
+        // Watchlist items use AddedAt; History items use WatchedAt.
         if (userMovie.Type == UserMovieTypes.Watchlist)
         {
             userMovie.AddedAt ??= DateTime.UtcNow;
@@ -51,6 +54,7 @@ public class UserMoviesRepository : IUserMoviesRepository
         }
         catch (DbUpdateException ex) when (IsUniqueWatchlistViolation(ex))
         {
+            // Detach the failed entity and throw a clear domain exception instead of leaking SQL errors.
             _dbContext.Entry(userMovie).State = EntityState.Detached;
             throw new DuplicateWatchlistItemException(userMovie.TMDBMovieId, ex);
         }
@@ -58,6 +62,7 @@ public class UserMoviesRepository : IUserMoviesRepository
         return userMovie;
     }
 
+    // Detects SQL Server duplicate-key errors on the filtered Watchlist unique index.
     private static bool IsUniqueWatchlistViolation(DbUpdateException exception)
     {
         return exception.InnerException is SqlException sqlException
@@ -65,6 +70,7 @@ public class UserMoviesRepository : IUserMoviesRepository
             && sqlException.Message.Contains("IX_FlicksyMovies_UserId_TMDBMovieId_Watchlist", StringComparison.OrdinalIgnoreCase);
     }
 
+    // Fetches a user's Watchlist or History sorted newest-first without EF change tracking.
     public async Task<IReadOnlyList<UserMovie>> GetByUserIdAndTypeAsync(
         Guid userId,
         string type,
@@ -100,6 +106,7 @@ public class UserMoviesRepository : IUserMoviesRepository
                 cancellationToken);
     }
 
+    // Removes a movie only from the user's Watchlist while keeping any History entries intact.
     public async Task<bool> RemoveFromWatchlistAsync(
         Guid userId,
         int tmdbMovieId,
@@ -120,6 +127,7 @@ public class UserMoviesRepository : IUserMoviesRepository
         return true;
     }
 
+    // Deletes all History rows for a movie belonging to this user without touching Watchlist rows.
     public async Task<int> RemoveHistoryByMovieAsync(
         Guid userId,
         int tmdbMovieId,
@@ -140,6 +148,7 @@ public class UserMoviesRepository : IUserMoviesRepository
         return await _dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    // Clears all History rows for a user while keeping their Watchlist intact.
     public async Task<int> ClearHistoryByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         List<UserMovie> historyEntries = await _dbContext.UserMovies

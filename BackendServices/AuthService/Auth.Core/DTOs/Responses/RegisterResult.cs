@@ -1,5 +1,6 @@
 namespace Auth.Core.DTOs.Responses;
 
+// Represents the outcome of registration so the controller can choose 201 Created, 400 Bad Request, or 409 Conflict.
 public class RegisterResult
 {
     public bool Succeeded { get; init; }

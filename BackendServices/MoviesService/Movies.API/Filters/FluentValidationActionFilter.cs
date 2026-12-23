@@ -5,10 +5,12 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace Movies.API.Filters;
 
+// Action filter that runs FluentValidation validators before any controller endpoint runs.
 public sealed class FluentValidationActionFilter : IAsyncActionFilter
 {
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
+        // 1. Find any registered validator matching each bound request DTO.
         foreach (object? argument in context.ActionArguments.Values)
         {
             if (argument is null)
@@ -16,6 +18,7 @@ public sealed class FluentValidationActionFilter : IAsyncActionFilter
                 continue;
             }
 
+            // Use reflection to build IValidator<T> for the argument type, then look it up from DI.
             Type validatorType = typeof(IValidator<>).MakeGenericType(argument.GetType());
             if (context.HttpContext.RequestServices.GetService(validatorType) is not IValidator validator)
             {
@@ -36,6 +39,7 @@ public sealed class FluentValidationActionFilter : IAsyncActionFilter
             }
         }
 
+        // 2. Return HTTP 400 Bad Request immediately when validation errors exist.
         if (!context.ModelState.IsValid)
         {
             ValidationProblemDetails problemDetails = new(context.ModelState)
@@ -48,6 +52,7 @@ public sealed class FluentValidationActionFilter : IAsyncActionFilter
             return;
         }
 
+        // 3. Proceed to the controller endpoint when all inputs are valid.
         await next();
     }
 }

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Auth.API.Controllers;
 
+// Manages the signed-in user's saved Watchlist movies; all endpoints require a valid JWT.
 [Route("api/watchlist")]
 [ApiController]
 [Authorize]
@@ -20,6 +21,7 @@ public class WatchlistController : ControllerBase
         _watchlistService = watchlistService;
     }
 
+    // Adds a TMDB movie ID to the authenticated user's Watchlist.
     [HttpPost]
     [ProducesResponseType(typeof(WatchlistItemResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -29,11 +31,13 @@ public class WatchlistController : ControllerBase
         [FromBody] AddToWatchlistRequestDto request,
         CancellationToken cancellationToken)
     {
+        // Scope all database changes strictly to the user ID inside the verified JWT.
         if (!TryGetAuthenticatedUserId(out Guid userId))
         {
             return Unauthorized();
         }
 
+        // Extra safety check alongside DataAnnotations [Range] validation before calling the service.
         if (request.TmdbMovieId <= 0)
         {
             return BadRequest(new { message = "TMDB movie ID must be greater than zero." });
@@ -44,6 +48,7 @@ public class WatchlistController : ControllerBase
             request.TmdbMovieId,
             cancellationToken);
 
+        // Return 409 Conflict if the movie is already on this user's Watchlist.
         if (result.IsDuplicate)
         {
             return Conflict(new { message = result.ErrorMessage });
@@ -57,6 +62,7 @@ public class WatchlistController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, result.Item);
     }
 
+    // Returns only the authenticated user's Watchlist items.
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<WatchlistItemResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -71,6 +77,7 @@ public class WatchlistController : ControllerBase
         return Ok(items);
     }
 
+    // Removes a movie from the authenticated user's Watchlist, or returns 404 if absent.
     [HttpDelete("{tmdbMovieId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -85,6 +92,7 @@ public class WatchlistController : ControllerBase
             return Unauthorized();
         }
 
+        // Route parameters do not use a request DTO validator, so validate the ID manually here.
         if (tmdbMovieId <= 0)
         {
             return BadRequest(new { message = "TMDB movie ID must be greater than zero." });
@@ -99,6 +107,7 @@ public class WatchlistController : ControllerBase
         return NoContent();
     }
 
+    // Check NameIdentifier first because ASP.NET Core remaps "sub" to it by default, with "sub" as fallback.
     private bool TryGetAuthenticatedUserId(out Guid userId)
     {
         string? claimValue = User.FindFirstValue(ClaimTypes.NameIdentifier)

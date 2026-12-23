@@ -15,8 +15,7 @@ export function Footer() {
             </span>
           </Link>
           <p className="text-xs leading-relaxed text-[#B3B3B3]">
-            Discover movies, explore upcoming releases, and watch official
-            trailers.
+            Discover movies and watch official trailers.
           </p>
         </div>
 

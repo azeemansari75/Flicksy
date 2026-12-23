@@ -2,9 +2,11 @@ using System.Text;
 
 namespace Auth.Core.Configuration;
 
+// Holds JWT settings loaded from configuration (User Secrets or environment variables).
 public sealed class JwtOptions
 {
     public const string SectionName = "Jwt";
+    // HMAC-SHA256 requires a secret key of at least 32 bytes (256 bits).
     public const int MinimumSecretKeyBytes = 32;
 
     public string SecretKey { get; set; } = string.Empty;
@@ -15,6 +17,7 @@ public sealed class JwtOptions
 
     public int ExpirationMinutes { get; set; }
 
+    // Ensures all required JWT settings exist and meet minimum security length before tokens are created or validated.
     public void Validate()
     {
         if (string.IsNullOrWhiteSpace(SecretKey))

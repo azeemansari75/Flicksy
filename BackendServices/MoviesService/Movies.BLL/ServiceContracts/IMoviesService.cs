@@ -2,6 +2,7 @@ using Movies.BLL.DTOs;
 
 namespace Movies.BLL.ServiceContracts;
 
+// Defines movie discovery, details, search, and trailer operations exposed to MoviesController.
 public interface IMoviesService
 {
     Task<PagedMoviesResponseDto> SearchMoviesAsync(
@@ -11,11 +12,6 @@ public interface IMoviesService
         CancellationToken cancellationToken = default);
 
     Task<PagedMoviesResponseDto> GetPopularMoviesAsync(
-        int? page = null,
-        string? language = null,
-        CancellationToken cancellationToken = default);
-
-    Task<PagedMoviesResponseDto> GetUpcomingMoviesAsync(
         int? page = null,
         string? language = null,
         CancellationToken cancellationToken = default);

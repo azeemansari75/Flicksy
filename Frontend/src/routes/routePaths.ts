@@ -1,9 +1,6 @@
 export const ROUTE_PATHS = {
   HOME: '/',
-  MOVIES: '/movies',
   TV_SHOWS: '/tv-shows',
-  TRENDING: '/trending',
-  UPCOMING: '/upcoming',
   SEARCH: '/search',
   MOVIE_DETAILS: '/movie/:id',
   TV_DETAILS: '/tv/:id',

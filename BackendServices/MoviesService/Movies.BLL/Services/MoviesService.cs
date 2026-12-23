@@ -29,14 +29,6 @@ public class MoviesService : IMoviesService
         return _tmdbService.GetPopularMoviesAsync(page, language, cancellationToken);
     }
 
-    public Task<PagedMoviesResponseDto> GetUpcomingMoviesAsync(
-        int? page = null,
-        string? language = null,
-        CancellationToken cancellationToken = default)
-    {
-        return _tmdbService.GetUpcomingMoviesAsync(page, language, cancellationToken);
-    }
-
     public Task<MovieDetailsDto> GetMovieDetailsAsync(
         int tmdbMovieId,
         string? language = null,

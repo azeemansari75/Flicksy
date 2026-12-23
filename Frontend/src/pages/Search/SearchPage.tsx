@@ -222,10 +222,10 @@ export function SearchPage() {
           icon={<SearchIcon className="h-6 w-6" aria-hidden="true" />}
           action={
             <Link
-              to={ROUTE_PATHS.MOVIES}
+              to={ROUTE_PATHS.HOME}
               className="inline-flex items-center gap-2 rounded-md bg-[#E50914] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#F40612]"
             >
-              Browse Movies
+              Back to Home
             </Link>
           }
         />

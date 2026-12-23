@@ -3,6 +3,7 @@ using Auth.Core.DTOs.Responses;
 
 namespace Auth.Core.ServiceContracts;
 
+// Defines business operations for user authentication and profile management.
 public interface IAuthService
 {
     Task<RegisterResult> RegisterAsync(RegisterRequestDto request, CancellationToken cancellationToken = default);

@@ -3,12 +3,14 @@ using Movies.BLL.DTOs.Requests;
 
 namespace Movies.API.ModelBinding;
 
+// Combines route (tmdbMovieId) and query string (language) values into one MovieRequestDto for FluentValidation.
 public sealed class MovieRequestModelBinder : IModelBinder
 {
     public Task BindModelAsync(ModelBindingContext bindingContext)
     {
         ArgumentNullException.ThrowIfNull(bindingContext);
 
+        // Read tmdbMovieId from route/query data and convert it to an integer.
         ValueProviderResult idResult = bindingContext.ValueProvider.GetValue("tmdbMovieId");
         int tmdbMovieId = 0;
 

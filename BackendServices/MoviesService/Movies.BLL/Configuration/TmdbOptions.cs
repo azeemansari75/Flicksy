@@ -1,5 +1,6 @@
 namespace Movies.BLL.Configuration;
 
+// Holds TMDB API settings loaded from configuration (ApiKey comes from User Secrets or environment variables).
 public sealed class TmdbOptions
 {
     public const string SectionName = "TMDB";

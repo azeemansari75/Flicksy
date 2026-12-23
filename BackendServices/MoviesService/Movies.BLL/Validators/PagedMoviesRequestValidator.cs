@@ -3,6 +3,7 @@ using Movies.BLL.DTOs.Requests;
 
 namespace Movies.BLL.Validators;
 
+// Rejects invalid page numbers (TMDB allows pages 1 to 500) before calling Popular endpoints.
 public class PagedMoviesRequestValidator : AbstractValidator<PagedMoviesRequestDto>
 {
     public PagedMoviesRequestValidator()

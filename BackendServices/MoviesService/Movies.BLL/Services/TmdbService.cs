@@ -12,6 +12,7 @@ using Movies.BLL.ServiceContracts;
 
 namespace Movies.BLL.Services;
 
+// Calls The Movie Database (TMDB) v3 HTTP API and converts JSON responses into C# DTOs.
 public class TmdbService : ITmdbService
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -56,15 +57,6 @@ public class TmdbService : ITmdbService
         return GetFromTmdbAsync<PagedMoviesResponseDto>("movie/popular", queryParams, cancellationToken);
     }
 
-    public Task<PagedMoviesResponseDto> GetUpcomingMoviesAsync(
-        int? page = null,
-        string? language = null,
-        CancellationToken cancellationToken = default)
-    {
-        Dictionary<string, string?> queryParams = BuildPagedQueryParams(page, language);
-        return GetFromTmdbAsync<PagedMoviesResponseDto>("movie/upcoming", queryParams, cancellationToken);
-    }
-
     public Task<MovieDetailsDto> GetMovieDetailsAsync(
         int tmdbMovieId,
         string? language = null,
@@ -74,6 +66,7 @@ public class TmdbService : ITmdbService
         return GetFromTmdbAsync<MovieDetailsDto>($"movie/{tmdbMovieId}", queryParams, cancellationToken);
     }
 
+    // Calls TMDB's movie videos endpoint and extracts the list of trailers/videos (used by the YouTube player).
     public async Task<IReadOnlyList<MovieVideoDto>> GetMovieVideosAsync(
         int tmdbMovieId,
         string? language = null,
@@ -128,6 +121,11 @@ public class TmdbService : ITmdbService
         return queryParams;
     }
 
+    // Shared HTTP helper:
+    // 1. Check that TMDB:ApiKey is configured.
+    // 2. Build the TMDB URL with api_key and optional query parameters.
+    // 3. Send the GET request and handle cancellations, timeouts, and network errors.
+    // 4. Verify the status code and deserialize the JSON response into TResponse.
     private async Task<TResponse> GetFromTmdbAsync<TResponse>(
         string relativeEndpoint,
         IReadOnlyDictionary<string, string?> queryParams,
@@ -146,6 +144,7 @@ public class TmdbService : ITmdbService
         HttpResponseMessage response;
         try
         {
+            // ResponseHeadersRead starts streaming early instead of buffering huge payloads first.
             response = await _httpClient.GetAsync(
                 requestUri,
                 HttpCompletionOption.ResponseHeadersRead,
@@ -153,11 +152,13 @@ public class TmdbService : ITmdbService
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            // The HTTP client disconnected; let the exception propagate so it is not reported as a TMDB timeout.
             _logger.LogInformation("TMDB request cancelled by caller for {Endpoint}.", relativeEndpoint);
             throw;
         }
         catch (OperationCanceledException ex)
         {
+            // No caller cancellation means HttpClient's own timeout expired.
             _logger.LogWarning("TMDB request timed out for {Endpoint}.", relativeEndpoint);
             throw new TmdbApiException(
                 TmdbErrorKind.Timeout,
@@ -185,6 +186,7 @@ public class TmdbService : ITmdbService
 
             try
             {
+                // System.Text.Json reads TMDB's JSON fields using [JsonPropertyName] attributes on DTOs.
                 TResponse? payload = await response.Content.ReadFromJsonAsync<TResponse>(JsonOptions, cancellationToken);
                 if (payload is null)
                 {
@@ -211,6 +213,7 @@ public class TmdbService : ITmdbService
         }
     }
 
+    // Translates TMDB HTTP error status codes into structured TmdbApiException categories.
     private TmdbApiException CreateExceptionForStatusCode(string relativeEndpoint, HttpStatusCode statusCode)
     {
         int code = (int)statusCode;
@@ -241,6 +244,7 @@ public class TmdbService : ITmdbService
         };
     }
 
+    // Appends the secret API key and safely URL-encodes optional query parameters.
     private static string BuildRequestUri(
         string relativeEndpoint,
         IReadOnlyDictionary<string, string?> queryParams,

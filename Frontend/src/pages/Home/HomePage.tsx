@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
@@ -13,7 +13,6 @@ import { useWatchlist } from '../../hooks/useWatchlist';
 import {
   extractMoviesError,
   getPopularMoviesPage,
-  getUpcomingMoviesPage,
 } from '../../services/api';
 import type { CatalogRow, CatalogTitle } from '../../types/catalog.types';
 
@@ -21,7 +20,7 @@ const MAX_POPULAR_PAGES = 6;
 
 const DISCOVERY_ROW_TITLES = [
   'Top Picks on Flicksy',
-  'Trending Worldwide',
+  'Worldwide Favorites',
   'Critically Acclaimed',
   'Featured Cinema',
   'More Movies to Discover',
@@ -48,13 +47,6 @@ export function HomePage() {
       const maxPage = Math.min(lastPage.totalPages || 1, MAX_POPULAR_PAGES);
       return lastPage.page < maxPage ? lastPage.page + 1 : undefined;
     },
-    retry: 1,
-    staleTime: 5 * 60 * 1000,
-  });
-
-  const upcomingQuery = useQuery({
-    queryKey: ['upcoming-movies', 1],
-    queryFn: () => getUpcomingMoviesPage(1),
     retry: 1,
     staleTime: 5 * 60 * 1000,
   });
@@ -86,14 +78,12 @@ export function HomePage() {
     const seenIds = new Set<number>();
     const popularPages = popularQuery.data?.pages ?? [];
     const firstPopular = popularPages[0]?.items ?? [];
-    const upcomingItems = upcomingQuery.data?.items ?? [];
 
-    if (firstPopular.length === 0 && upcomingItems.length === 0) {
+    if (firstPopular.length === 0) {
       return { heroMovies: [], discoveryRows: [] };
     }
 
-    const heroSource = firstPopular.length > 0 ? firstPopular : upcomingItems;
-    const hero = heroSource.slice(0, 5);
+    const hero = firstPopular.slice(0, 5);
     for (const movie of hero) {
       seenIds.add(movie.id);
     }
@@ -120,15 +110,6 @@ export function HomePage() {
       });
     }
 
-    const upcomingRowItems = takeUnique(upcomingItems);
-    if (upcomingRowItems.length > 0) {
-      rows.push({
-        id: 'upcoming-releases',
-        title: 'Upcoming Releases',
-        items: upcomingRowItems,
-      });
-    }
-
     popularPages.slice(1).forEach((pageData, idx) => {
       const pageItems = takeUnique(pageData.items);
       if (pageItems.length > 0) {
@@ -142,7 +123,7 @@ export function HomePage() {
     });
 
     return { heroMovies: hero, discoveryRows: rows };
-  }, [popularQuery.data, upcomingQuery.data]);
+  }, [popularQuery.data]);
 
   const handleToggleWatchlist = useCallback(
     (movie: CatalogTitle): void => {
@@ -174,7 +155,6 @@ export function HomePage() {
           )}
           onRetry={() => {
             void popularQuery.refetch();
-            void upcomingQuery.refetch();
           }}
         />
       </section>
@@ -192,7 +172,6 @@ export function HomePage() {
               type="button"
               onClick={() => {
                 void popularQuery.refetch();
-                void upcomingQuery.refetch();
               }}
               className="rounded-md bg-[#E50914] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#F40612]"
             >

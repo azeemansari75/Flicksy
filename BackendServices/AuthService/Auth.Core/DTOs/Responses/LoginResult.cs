@@ -1,5 +1,6 @@
 namespace Auth.Core.DTOs.Responses;
 
+// Represents the outcome of a login attempt without throwing exceptions for wrong passwords.
 public class LoginResult
 {
     public bool Succeeded { get; init; }

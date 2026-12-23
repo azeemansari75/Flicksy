@@ -3,10 +3,12 @@ using FluentValidation;
 
 namespace Auth.Core.Validators;
 
+// Validates login inputs before AuthController.Login runs (returns HTTP 400 if missing or malformed).
 public class LoginRequestValidator : AbstractValidator<LoginRequestDto>
 {
     public LoginRequestValidator()
     {
+        // ApplyConditionTo.CurrentValidator skips EmailAddress() when Email is empty to avoid duplicate errors.
         RuleFor(x => x.Email)
             .NotEmpty().WithMessage("Email is required.")
             .MaximumLength(256).WithMessage("Email cannot exceed 256 characters.")

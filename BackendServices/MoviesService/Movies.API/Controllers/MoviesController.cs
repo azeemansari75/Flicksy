@@ -6,6 +6,7 @@ using Movies.BLL.ServiceContracts;
 
 namespace Movies.API.Controllers;
 
+// Exposes public read-only movie discovery, details, search, and trailer endpoints.
 [Route("api/movies")]
 [ApiController]
 public class MoviesController : ControllerBase
@@ -17,6 +18,7 @@ public class MoviesController : ControllerBase
         _moviesService = moviesService;
     }
 
+    // Searches TMDB movies by text query; FluentValidation validates Query and Page before this runs.
     [HttpGet("search")]
     [ProducesResponseType(typeof(PagedMoviesResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -33,6 +35,7 @@ public class MoviesController : ControllerBase
         return Ok(result);
     }
 
+    // Returns a page of popular movies from TMDB.
     [HttpGet("popular")]
     [ProducesResponseType(typeof(PagedMoviesResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -48,21 +51,7 @@ public class MoviesController : ControllerBase
         return Ok(result);
     }
 
-    [HttpGet("upcoming")]
-    [ProducesResponseType(typeof(PagedMoviesResponseDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Upcoming(
-        [FromQuery] PagedMoviesRequestDto request,
-        CancellationToken cancellationToken)
-    {
-        PagedMoviesResponseDto result = await _moviesService.GetUpcomingMoviesAsync(
-            request.Page,
-            request.Language,
-            cancellationToken);
-
-        return Ok(result);
-    }
-
+    // Fetches full movie details by TMDB ID (custom model binder combines route ID and query language).
     [HttpGet("{tmdbMovieId:int}")]
     [ProducesResponseType(typeof(MovieDetailsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
@@ -79,6 +68,7 @@ public class MoviesController : ControllerBase
         return Ok(result);
     }
 
+    // Fetches trailer and video metadata (including YouTube video keys) for a TMDB movie.
     [HttpGet("{tmdbMovieId:int}/videos")]
     [ProducesResponseType(typeof(IReadOnlyList<MovieVideoDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]

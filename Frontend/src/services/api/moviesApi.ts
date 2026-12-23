@@ -183,25 +183,6 @@ export async function getPopularMoviesPage(
   };
 }
 
-export async function getUpcomingMoviesPage(
-  page = 1,
-): Promise<PagedCatalogMovies> {
-  const { data } = await moviesApiClient.get<PagedMoviesResponse>(
-    '/api/movies/upcoming',
-    {
-      params: { page },
-    },
-  );
-  return {
-    page: data.page,
-    totalPages: data.total_pages,
-    totalResults: data.total_results,
-    items: data.results.map((item, idx) =>
-      mapMovieSummaryToCatalogTitle(item, idx),
-    ),
-  };
-}
-
 export async function searchMoviesPage(
   query: string,
   page = 1,
@@ -220,11 +201,6 @@ export async function searchMoviesPage(
       mapMovieSummaryToCatalogTitle(item, idx),
     ),
   };
-}
-
-export async function getPopularMovies(page = 1): Promise<CatalogTitle[]> {
-  const result = await getPopularMoviesPage(page);
-  return result.items;
 }
 
 export async function getMovieDetails(tmdbMovieId: number): Promise<MovieDetails> {

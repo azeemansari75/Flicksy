@@ -2,6 +2,7 @@ using Auth.Core.DTOs.Responses;
 
 namespace Auth.Core.ServiceContracts;
 
+// Defines business operations for recording, reading, and clearing trailer watch history.
 public interface IHistoryService
 {
     Task<WatchHistoryItemResponseDto> AddToHistoryAsync(

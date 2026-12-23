@@ -2,6 +2,7 @@ using Auth.Core.Entities;
 
 namespace Auth.Core.RepositoryContracts;
 
+// Abstracts database queries and persistence for ApplicationUser records.
 public interface IUsersRepository
 {
     Task<ApplicationUser?> GetUserByIdAsync(Guid userId, CancellationToken cancellationToken = default);

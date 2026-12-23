@@ -3,6 +3,7 @@ using Movies.BLL.DTOs.Requests;
 
 namespace Movies.BLL.Validators;
 
+// Ensures search requests include a non-empty query string and a valid TMDB page number.
 public class SearchMoviesRequestValidator : AbstractValidator<SearchMoviesRequestDto>
 {
     public SearchMoviesRequestValidator()

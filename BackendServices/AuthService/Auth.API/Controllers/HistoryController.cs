@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Auth.API.Controllers;
 
+// Manages the signed-in user's trailer watch history; all endpoints require a valid JWT.
 [Route("api/history")]
 [ApiController]
 [Authorize]
@@ -20,6 +21,7 @@ public class HistoryController : ControllerBase
         _historyService = historyService;
     }
 
+    // Records a movie watch event for the authenticated user (duplicates are allowed).
     [HttpPost]
     [ProducesResponseType(typeof(WatchHistoryItemResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -28,11 +30,13 @@ public class HistoryController : ControllerBase
         [FromBody] AddToHistoryRequestDto request,
         CancellationToken cancellationToken)
     {
+        // Identify the user from JWT claims rather than trusting client-supplied IDs.
         if (!TryGetAuthenticatedUserId(out Guid userId))
         {
             return Unauthorized();
         }
 
+        // Extra safety check alongside DataAnnotations [Range] validation before calling the service.
         if (request.TmdbMovieId <= 0)
         {
             return BadRequest(new { message = "TMDB movie ID must be greater than zero." });
@@ -46,6 +50,7 @@ public class HistoryController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, item);
     }
 
+    // Returns the authenticated user's watch history, newest entries first.
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<WatchHistoryItemResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -60,6 +65,7 @@ public class HistoryController : ControllerBase
         return Ok(items);
     }
 
+    // Deletes all history entries matching a movie ID for this user, leaving Watchlist rows untouched.
     [HttpDelete("{tmdbMovieId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -74,6 +80,7 @@ public class HistoryController : ControllerBase
             return Unauthorized();
         }
 
+        // Route parameters do not use a request DTO validator, so validate the ID manually here.
         if (tmdbMovieId <= 0)
         {
             return BadRequest(new { message = "TMDB movie ID must be greater than zero." });
@@ -88,6 +95,7 @@ public class HistoryController : ControllerBase
         return NoContent();
     }
 
+    // Clears every history entry belonging to the authenticated user.
     [HttpDelete]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -102,6 +110,7 @@ public class HistoryController : ControllerBase
         return NoContent();
     }
 
+    // Check NameIdentifier first because ASP.NET Core remaps "sub" to it by default, with "sub" as fallback.
     private bool TryGetAuthenticatedUserId(out Guid userId)
     {
         string? claimValue = User.FindFirstValue(ClaimTypes.NameIdentifier)

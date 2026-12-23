@@ -3,9 +3,6 @@ import {
   Bookmark,
   ChevronDown,
   Clock,
-  Compass,
-  Film,
-  Flame,
   Home,
   LogIn,
   LogOut,
@@ -24,12 +21,6 @@ const ACCOUNT_LINKS = [
   { label: 'Profile', to: ROUTE_PATHS.PROFILE, icon: User },
   { label: 'My List', to: ROUTE_PATHS.MY_LIST, icon: Bookmark },
   { label: 'Watch History', to: ROUTE_PATHS.HISTORY, icon: Clock },
-] as const;
-
-const BROWSE_LINKS = [
-  { label: 'Movies', to: ROUTE_PATHS.MOVIES, icon: Film },
-  { label: 'Trending', to: ROUTE_PATHS.TRENDING, icon: Flame },
-  { label: 'Upcoming', to: ROUTE_PATHS.UPCOMING, icon: Compass },
 ] as const;
 
 export function Navbar() {
@@ -215,23 +206,6 @@ export function Navbar() {
                     </Link>
 
                     {ACCOUNT_LINKS.map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <Link
-                          key={item.to}
-                          to={item.to}
-                          role="menuitem"
-                          className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-[#D4D4D4] transition-colors hover:bg-white/10 hover:text-white"
-                        >
-                          <Icon className="h-4 w-4 text-[#8C8C8C]" aria-hidden="true" />
-                          <span>{item.label}</span>
-                        </Link>
-                      );
-                    })}
-
-                    <div className="my-1.5 border-t border-white/10" />
-
-                    {BROWSE_LINKS.map((item) => {
                       const Icon = item.icon;
                       return (
                         <Link

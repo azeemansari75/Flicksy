@@ -2,6 +2,7 @@ using Auth.Core.Entities;
 
 namespace Auth.Core.RepositoryContracts;
 
+// Abstracts database queries and persistence for Watchlist and History entries in FlicksyMovies.
 public interface IUserMoviesRepository
 {
     Task<UserMovie> AddAsync(UserMovie userMovie, CancellationToken cancellationToken = default);

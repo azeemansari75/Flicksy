@@ -2,6 +2,7 @@ using Movies.BLL.DTOs;
 
 namespace Movies.BLL.ServiceContracts;
 
+// Defines operations for calling the external TMDB movie API.
 public interface ITmdbService
 {
     Task<PagedMoviesResponseDto> SearchMoviesAsync(
@@ -11,11 +12,6 @@ public interface ITmdbService
         CancellationToken cancellationToken = default);
 
     Task<PagedMoviesResponseDto> GetPopularMoviesAsync(
-        int? page = null,
-        string? language = null,
-        CancellationToken cancellationToken = default);
-
-    Task<PagedMoviesResponseDto> GetUpcomingMoviesAsync(
         int? page = null,
         string? language = null,
         CancellationToken cancellationToken = default);
