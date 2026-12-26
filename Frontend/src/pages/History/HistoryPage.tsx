@@ -1,5 +1,5 @@
 import { useQueries } from '@tanstack/react-query';
-import { Clock, Film, History, Play, Star, Trash2 } from 'lucide-react';
+import { Clock, Film, History, Play, RotateCcw, Star, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -15,6 +15,7 @@ import {
 import { extractAuthError } from '../../services/auth';
 import type { MovieDetails } from '../../types/api.types';
 import type { CatalogTitle } from '../../types/catalog.types';
+import { createBackdropArtwork, createPosterArtwork } from '../../utils/artwork';
 
 const TMDB_POSTER_BASE = 'https://image.tmdb.org/t/p/w500';
 
@@ -75,14 +76,19 @@ export function HistoryPage() {
       queryKey: ['movie-details', tmdbMovieId] as const,
       queryFn: () => getMovieDetails(tmdbMovieId),
       staleTime: 5 * 60 * 1000,
-      retry: 1,
+      retry: false,
     })),
   });
 
   const detailsByMovieId = useMemo(() => {
     const map = new Map<
       number,
-      { data?: MovieDetails; isLoading: boolean; isError: boolean }
+      {
+        data?: MovieDetails;
+        isLoading: boolean;
+        isError: boolean;
+        refetch: () => Promise<unknown>;
+      }
     >();
     uniqueMovieIds.forEach((movieId, idx) => {
       const q = detailQueries[idx];
@@ -90,6 +96,7 @@ export function HistoryPage() {
         data: q?.data,
         isLoading: Boolean(q?.isLoading),
         isError: Boolean(q?.isError),
+        refetch: () => (q ? q.refetch() : Promise.resolve()),
       });
     });
     return map;
@@ -212,9 +219,22 @@ export function HistoryPage() {
             const releaseYear = formatYear(details?.release_date);
             const title = details?.title ?? `Movie #${item.tmdbMovieId}`;
             const accessibleTitle = details?.title ?? `watched movie ${item.tmdbMovieId}`;
-            const catalogMovie = details
+            const catalogMovie: CatalogTitle = details
               ? mapMovieDetailsToCatalogTitle(details, index)
-              : null;
+              : {
+                  id: item.tmdbMovieId,
+                  mediaType: 'movie',
+                  title,
+                  overview: 'Movie metadata is temporarily unavailable.',
+                  releaseYear: new Date().getFullYear(),
+                  rating: 0,
+                  runtimeLabel: 'Feature Film',
+                  maturityRating: 'PG-13',
+                  genres: ['Cinema'],
+                  posterUrl: createPosterArtwork(title, 'Cinema', index),
+                  backdropUrl: createBackdropArtwork(title, index),
+                  trailerTitle: `${title} — Official Trailer`,
+                };
 
             return (
               <article
@@ -285,9 +305,19 @@ export function HistoryPage() {
                         </div>
 
                         {detailState?.isError ? (
-                          <p className="mt-1 text-xs text-amber-300">
-                            Metadata temporarily unavailable
-                          </p>
+                          <div className="mt-1.5 flex items-center justify-between gap-2">
+                            <p className="text-xs text-amber-300">
+                              Metadata temporarily unavailable
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => void detailState.refetch()}
+                              className="inline-flex shrink-0 items-center gap-1 rounded border border-amber-400/30 px-2 py-0.5 text-[11px] font-medium text-amber-200 transition hover:bg-amber-400/15"
+                            >
+                              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                              <span>Retry</span>
+                            </button>
+                          </div>
                         ) : null}
                       </>
                     )}
@@ -299,7 +329,7 @@ export function HistoryPage() {
                         aria-hidden="true"
                         className="h-8 w-full animate-pulse rounded-md bg-[#2A2A2A]"
                       />
-                    ) : catalogMovie ? (
+                    ) : (
                       <button
                         type="button"
                         onClick={() => setSelectedTrailer(catalogMovie)}
@@ -311,7 +341,7 @@ export function HistoryPage() {
                         />
                         <span>Play Trailer</span>
                       </button>
-                    ) : null}
+                    )}
 
                     <button
                       type="button"

@@ -203,11 +203,36 @@ export async function searchMoviesPage(
   };
 }
 
+const MAX_CONCURRENT_DETAIL_REQUESTS = 3;
+let activeDetailRequests = 0;
+const detailWaitQueue: Array<() => void> = [];
+
+async function withDetailConcurrencyLimit<T>(task: () => Promise<T>): Promise<T> {
+  if (activeDetailRequests >= MAX_CONCURRENT_DETAIL_REQUESTS) {
+    await new Promise<void>((resolve) => {
+      detailWaitQueue.push(resolve);
+    });
+  }
+
+  activeDetailRequests += 1;
+  try {
+    return await task();
+  } finally {
+    activeDetailRequests -= 1;
+    const next = detailWaitQueue.shift();
+    if (next) {
+      next();
+    }
+  }
+}
+
 export async function getMovieDetails(tmdbMovieId: number): Promise<MovieDetails> {
-  const { data } = await moviesApiClient.get<MovieDetails>(
-    `/api/movies/${tmdbMovieId}`,
-  );
-  return data;
+  return withDetailConcurrencyLimit(async () => {
+    const { data } = await moviesApiClient.get<MovieDetails>(
+      `/api/movies/${tmdbMovieId}`,
+    );
+    return data;
+  });
 }
 
 export async function getMovieVideos(tmdbMovieId: number): Promise<MovieVideo[]> {

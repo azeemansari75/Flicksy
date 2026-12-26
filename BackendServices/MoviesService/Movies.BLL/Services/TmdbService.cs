@@ -117,11 +117,14 @@ public class TmdbService : ITmdbService
         return queryParams;
     }
 
-    // Shared HTTP helper:
+    // Shared HTTP helper with bounded retries for transient GET failures:
     // 1. Check that TMDB:ApiKey is configured.
     // 2. Build the TMDB URL with api_key and optional query parameters.
-    // 3. Send the GET request and handle cancellations, timeouts, and network errors.
-    // 4. Verify the status code and deserialize the JSON response into TResponse.
+    // 3. Send the GET request and retry transient network/timeout/429/5xx failures with exponential backoff.
+    // 4. Never retry caller cancellations, 400/401/403/404 responses, or JSON deserialization errors.
+    private const int MaxTransientRetries = 2;
+    private static readonly TimeSpan MaxRetryAfterDelay = TimeSpan.FromSeconds(5);
+
     private async Task<TResponse> GetFromTmdbAsync<TResponse>(
         string relativeEndpoint,
         IReadOnlyDictionary<string, string?> queryParams,
@@ -137,51 +140,36 @@ public class TmdbService : ITmdbService
 
         string requestUri = BuildRequestUri(relativeEndpoint, queryParams, _options.ApiKey.Trim());
 
-        HttpResponseMessage response;
-        try
+        for (int attempt = 0; ; attempt++)
         {
-            // ResponseHeadersRead starts streaming early instead of buffering huge payloads first.
-            response = await _httpClient.GetAsync(
-                requestUri,
-                HttpCompletionOption.ResponseHeadersRead,
-                cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            // The HTTP client disconnected; let the exception propagate so it is not reported as a TMDB timeout.
-            _logger.LogInformation("TMDB request cancelled by caller for {Endpoint}.", relativeEndpoint);
-            throw;
-        }
-        catch (OperationCanceledException ex)
-        {
-            // No caller cancellation means HttpClient's own timeout expired.
-            _logger.LogWarning("TMDB request timed out for {Endpoint}.", relativeEndpoint);
-            throw new TmdbApiException(
-                TmdbErrorKind.Timeout,
-                "The request to TMDB timed out.",
-                innerException: ex);
-        }
-        catch (HttpRequestException ex)
-        {
-            _logger.LogError(
-                "TMDB network failure for {Endpoint}. HttpRequestError={ErrorType}",
-                relativeEndpoint,
-                ex.HttpRequestError);
-            throw new TmdbApiException(
-                TmdbErrorKind.NetworkError,
-                "Unable to communicate with TMDB service.",
-                innerException: ex);
-        }
-
-        using (response)
-        {
-            if (!response.IsSuccessStatusCode)
-            {
-                throw CreateExceptionForStatusCode(relativeEndpoint, response.StatusCode);
-            }
+            cancellationToken.ThrowIfCancellationRequested();
 
             try
             {
+                // ResponseHeadersRead starts streaming early instead of buffering huge payloads first.
+                using HttpResponseMessage response = await _httpClient.GetAsync(
+                    requestUri,
+                    HttpCompletionOption.ResponseHeadersRead,
+                    cancellationToken);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    if (attempt < MaxTransientRetries &&
+                        TryGetTransientStatusDelay(response, attempt, out TimeSpan statusDelay))
+                    {
+                        _logger.LogWarning(
+                            "TMDB returned transient status {StatusCode} for {Endpoint}; retrying attempt {Attempt} in {DelayMs}ms.",
+                            (int)response.StatusCode,
+                            relativeEndpoint,
+                            attempt + 1,
+                            (int)statusDelay.TotalMilliseconds);
+                        await Task.Delay(statusDelay, cancellationToken);
+                        continue;
+                    }
+
+                    throw CreateExceptionForStatusCode(relativeEndpoint, response.StatusCode);
+                }
+
                 // System.Text.Json reads TMDB's JSON fields using [JsonPropertyName] attributes on DTOs.
                 TResponse? payload = await response.Content.ReadFromJsonAsync<TResponse>(JsonOptions, cancellationToken);
                 if (payload is null)
@@ -196,7 +184,55 @@ public class TmdbService : ITmdbService
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
+                // The HTTP client disconnected; let the exception propagate so it is not reported as a TMDB timeout.
+                _logger.LogInformation("TMDB request cancelled by caller for {Endpoint}.", relativeEndpoint);
                 throw;
+            }
+            catch (OperationCanceledException ex)
+            {
+                if (attempt < MaxTransientRetries)
+                {
+                    TimeSpan delay = GetExponentialBackoffDelay(attempt);
+                    _logger.LogWarning(
+                        "TMDB request timed out for {Endpoint}; retrying attempt {Attempt} in {DelayMs}ms.",
+                        relativeEndpoint,
+                        attempt + 1,
+                        (int)delay.TotalMilliseconds);
+                    await Task.Delay(delay, cancellationToken);
+                    continue;
+                }
+
+                // No caller cancellation means HttpClient's own timeout expired.
+                _logger.LogWarning("TMDB request timed out for {Endpoint} after {Attempts} attempts.", relativeEndpoint, attempt + 1);
+                throw new TmdbApiException(
+                    TmdbErrorKind.Timeout,
+                    "The request to TMDB timed out.",
+                    innerException: ex);
+            }
+            catch (HttpRequestException ex)
+            {
+                if (attempt < MaxTransientRetries)
+                {
+                    TimeSpan delay = GetExponentialBackoffDelay(attempt);
+                    _logger.LogWarning(
+                        "TMDB network failure ({ErrorType}) for {Endpoint}; retrying attempt {Attempt} in {DelayMs}ms.",
+                        ex.HttpRequestError,
+                        relativeEndpoint,
+                        attempt + 1,
+                        (int)delay.TotalMilliseconds);
+                    await Task.Delay(delay, cancellationToken);
+                    continue;
+                }
+
+                _logger.LogError(
+                    "TMDB network failure for {Endpoint} after {Attempts} attempts. HttpRequestError={ErrorType}",
+                    relativeEndpoint,
+                    attempt + 1,
+                    ex.HttpRequestError);
+                throw new TmdbApiException(
+                    TmdbErrorKind.NetworkError,
+                    "Unable to communicate with TMDB service.",
+                    innerException: ex);
             }
             catch (Exception ex) when (ex is JsonException or NotSupportedException)
             {
@@ -207,6 +243,54 @@ public class TmdbService : ITmdbService
                     innerException: ex);
             }
         }
+    }
+
+    private static bool TryGetTransientStatusDelay(
+        HttpResponseMessage response,
+        int attempt,
+        out TimeSpan delay)
+    {
+        if (response.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            TimeSpan? retryAfter = response.Headers.RetryAfter?.Delta
+                ?? (response.Headers.RetryAfter?.Date is DateTimeOffset retryDate
+                    ? retryDate - DateTimeOffset.UtcNow
+                    : null);
+
+            if (retryAfter.HasValue)
+            {
+                if (retryAfter.Value > MaxRetryAfterDelay)
+                {
+                    delay = TimeSpan.Zero;
+                    return false;
+                }
+
+                delay = retryAfter.Value > TimeSpan.Zero
+                    ? retryAfter.Value
+                    : GetExponentialBackoffDelay(attempt);
+                return true;
+            }
+
+            delay = GetExponentialBackoffDelay(attempt);
+            return true;
+        }
+
+        int code = (int)response.StatusCode;
+        if (response.StatusCode == HttpStatusCode.RequestTimeout || code >= 500)
+        {
+            delay = GetExponentialBackoffDelay(attempt);
+            return true;
+        }
+
+        delay = TimeSpan.Zero;
+        return false;
+    }
+
+    private static TimeSpan GetExponentialBackoffDelay(int attempt)
+    {
+        int baseMs = attempt == 0 ? 200 : 500;
+        int jitterMs = Random.Shared.Next(25, 125);
+        return TimeSpan.FromMilliseconds(baseMs + jitterMs);
     }
 
     // Translates TMDB HTTP error status codes into structured TmdbApiException categories.

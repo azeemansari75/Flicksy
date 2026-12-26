@@ -18,7 +18,7 @@ public static class DependencyInjection
         // Bind settings from the "TMDB" configuration section (BaseUrl, ApiKey, TimeoutSeconds).
         services.Configure<TmdbOptions>(configuration.GetSection(TmdbOptions.SectionName));
 
-        // Register ITmdbService with a managed HttpClient preconfigured with TMDB's base URL and timeout.
+        // Register ITmdbService with a managed HttpClient preconfigured with TMDB's base URL, pooling, and timeout.
         services.AddHttpClient<ITmdbService, TmdbService>((serviceProvider, client) =>
         {
             TmdbOptions options = serviceProvider.GetRequiredService<IOptions<TmdbOptions>>().Value;
@@ -37,7 +37,16 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds > 0 ? options.TimeoutSeconds : 15);
             client.DefaultRequestHeaders.Accept.Clear();
             client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        });
+        })
+        // Recycle pooled TCP connections proactively before TMDB/CDN closes idle sockets, and cap burst concurrency.
+        .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+        {
+            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            PooledConnectionIdleTimeout = TimeSpan.FromSeconds(30),
+            ConnectTimeout = TimeSpan.FromSeconds(10),
+            MaxConnectionsPerServer = 6
+        })
+        .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
 
         services.AddScoped<IMoviesService, Services.MoviesService>();
         services.AddScoped<IWatchlistService, WatchlistService>();
