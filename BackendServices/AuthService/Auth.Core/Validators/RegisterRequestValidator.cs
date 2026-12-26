@@ -15,11 +15,13 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequestDto>
             .EmailAddress().WithMessage("A valid email address is required.")
             .When(x => !string.IsNullOrWhiteSpace(x.Email), ApplyConditionTo.CurrentValidator);
 
-        // Skip the minimum-length check when password is empty so duplicate error messages are avoided.
+        // Skip length checks when password is empty/whitespace so NotEmpty reports only one error.
         RuleFor(x => x.Password)
             .NotEmpty().WithMessage("Password is required.")
             .MinimumLength(8).WithMessage("Password must be at least 8 characters long.")
-            .When(x => !string.IsNullOrEmpty(x.Password), ApplyConditionTo.CurrentValidator);
+            .When(x => !string.IsNullOrWhiteSpace(x.Password), ApplyConditionTo.CurrentValidator)
+            .MaximumLength(500).WithMessage("Password cannot exceed 500 characters.")
+            .When(x => !string.IsNullOrWhiteSpace(x.Password), ApplyConditionTo.CurrentValidator);
 
         RuleFor(x => x.PersonName)
             .MaximumLength(100).WithMessage("Person name cannot exceed 100 characters.")

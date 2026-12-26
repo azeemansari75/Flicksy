@@ -37,6 +37,7 @@ public class AuthService : IAuthService
     public async Task<RegisterResult> RegisterAsync(RegisterRequestDto request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.Password);
 
         string normalizedEmail = NormalizeEmail(request.Email);
 
@@ -82,11 +83,7 @@ public class AuthService : IAuthService
     public async Task<LoginResult> LoginAsync(LoginRequestDto request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-
-        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password))
-        {
-            return LoginResult.Failure();
-        }
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.Password);
 
         string normalizedEmail = NormalizeEmail(request.Email);
 
@@ -151,12 +148,6 @@ public class AuthService : IAuthService
             ? null
             : request.PersonName.Trim();
 
-        // Service-level validation guards the 100-char database limit even if invoked outside the API filter.
-        if (normalizedPersonName is not null && normalizedPersonName.Length > 100)
-        {
-            throw new ArgumentException("Person name cannot exceed 100 characters.", nameof(request));
-        }
-
         ApplicationUser? updatedUser = await _usersRepository.UpdatePersonNameAsync(
             userId,
             normalizedPersonName,
@@ -165,5 +156,9 @@ public class AuthService : IAuthService
         return updatedUser is null ? null : _mapper.Map<UserResponseDto>(updatedUser);
     }
 
-    private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
+    private static string NormalizeEmail(string email)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(email);
+        return email.Trim().ToLowerInvariant();
+    }
 }

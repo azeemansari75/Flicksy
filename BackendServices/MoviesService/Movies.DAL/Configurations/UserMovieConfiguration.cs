@@ -1,10 +1,11 @@
-using Auth.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Movies.BLL.Entities;
 
-namespace Auth.Infrastructure.Configurations;
+namespace Movies.DAL.Configurations;
 
-// Defines the SQL Server schema rules, foreign key, and indexes for the shared FlicksyMovies table.
+// Defines the SQL Server table mapping, check constraint, and indexes for the existing FlicksyMovies table.
+// Foreign-key referential integrity and cascade delete to FlicksyUsers remain enforced by SQL Server.
 public class UserMovieConfiguration : IEntityTypeConfiguration<UserMovie>
 {
     public void Configure(EntityTypeBuilder<UserMovie> builder)
@@ -47,11 +48,5 @@ public class UserMovieConfiguration : IEntityTypeConfiguration<UserMovie>
         // Speeds up queries that filter a user's Watchlist or History entries.
         builder.HasIndex(um => new { um.UserId, um.Type })
             .HasDatabaseName("IX_FlicksyMovies_UserId_Type");
-
-        // Link each movie entry to its owner and automatically delete all their entries if the user is deleted.
-        builder.HasOne(um => um.ApplicationUser)
-            .WithMany(u => u.UserMovies)
-            .HasForeignKey(um => um.UserId)
-            .OnDelete(DeleteBehavior.Cascade);
     }
 }

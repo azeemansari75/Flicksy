@@ -1,4 +1,4 @@
-namespace Auth.Core.Entities;
+namespace Movies.BLL.Entities;
 
 // Allowed record types stored in the shared FlicksyMovies table.
 public static class UserMovieTypes

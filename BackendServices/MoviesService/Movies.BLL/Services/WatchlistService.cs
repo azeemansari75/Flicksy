@@ -1,22 +1,19 @@
-using Auth.Core.DTOs.Responses;
-using Auth.Core.Entities;
-using Auth.Core.Exceptions;
-using Auth.Core.RepositoryContracts;
-using Auth.Core.ServiceContracts;
-using AutoMapper;
+using Movies.BLL.DTOs.Responses;
+using Movies.BLL.Entities;
+using Movies.BLL.Exceptions;
+using Movies.BLL.RepositoryContracts;
+using Movies.BLL.ServiceContracts;
 
-namespace Auth.Core.Services;
+namespace Movies.BLL.Services;
 
 // Business logic for adding, listing, and removing movies in a user's Watchlist.
 public class WatchlistService : IWatchlistService
 {
     private readonly IUserMoviesRepository _userMoviesRepository;
-    private readonly IMapper _mapper;
 
-    public WatchlistService(IUserMoviesRepository userMoviesRepository, IMapper mapper)
+    public WatchlistService(IUserMoviesRepository userMoviesRepository)
     {
         _userMoviesRepository = userMoviesRepository;
-        _mapper = mapper;
     }
 
     // Adds a movie to the user's Watchlist while preventing duplicate entries.
@@ -25,16 +22,13 @@ public class WatchlistService : IWatchlistService
         int tmdbMovieId,
         CancellationToken cancellationToken = default)
     {
-        // Service-level safety checks protect callers that bypass HTTP controllers (such as unit tests).
+        // Guard against invalid caller arguments when invoked outside HTTP controllers.
         if (userId == Guid.Empty)
         {
             throw new ArgumentException("UserId cannot be empty.", nameof(userId));
         }
 
-        if (tmdbMovieId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(tmdbMovieId), "TMDB movie ID must be greater than zero.");
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tmdbMovieId);
 
         // Fast pre-check before inserting; the filtered DB unique index also guards concurrent requests.
         UserMovie? existing = await _userMoviesRepository.GetWatchlistItemAsync(userId, tmdbMovieId, cancellationToken);
@@ -62,8 +56,7 @@ public class WatchlistService : IWatchlistService
             return AddToWatchlistResult.Duplicate();
         }
 
-        WatchlistItemResponseDto responseDto = _mapper.Map<WatchlistItemResponseDto>(saved);
-        return AddToWatchlistResult.Success(responseDto);
+        return AddToWatchlistResult.Success(MapToDto(saved));
     }
 
     // Returns the user's saved Watchlist items mapped to response DTOs.
@@ -81,7 +74,7 @@ public class WatchlistService : IWatchlistService
             UserMovieTypes.Watchlist,
             cancellationToken);
 
-        return _mapper.Map<IReadOnlyList<WatchlistItemResponseDto>>(items);
+        return items.Select(MapToDto).ToList();
     }
 
     // Removes a movie from the user's Watchlist and reports whether a row was found.
@@ -95,11 +88,16 @@ public class WatchlistService : IWatchlistService
             throw new ArgumentException("UserId cannot be empty.", nameof(userId));
         }
 
-        if (tmdbMovieId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(tmdbMovieId), "TMDB movie ID must be greater than zero.");
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tmdbMovieId);
 
         return await _userMoviesRepository.RemoveFromWatchlistAsync(userId, tmdbMovieId, cancellationToken);
     }
+
+    // Throws explicitly instead of inventing DateTime.UtcNow if database data is corrupted.
+    private static WatchlistItemResponseDto MapToDto(UserMovie source) => new()
+    {
+        TmdbMovieId = source.TMDBMovieId,
+        AddedAt = source.AddedAt ?? throw new InvalidOperationException(
+            $"Watchlist item '{source.Id}' has an unexpected null AddedAt value.")
+    };
 }

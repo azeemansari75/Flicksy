@@ -20,8 +20,6 @@ public class MoviesController : ControllerBase
 
     // Searches TMDB movies by text query; FluentValidation validates Query and Page before this runs.
     [HttpGet("search")]
-    [ProducesResponseType(typeof(PagedMoviesResponseDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Search(
         [FromQuery] SearchMoviesRequestDto request,
         CancellationToken cancellationToken)
@@ -37,8 +35,6 @@ public class MoviesController : ControllerBase
 
     // Returns a page of popular movies from TMDB.
     [HttpGet("popular")]
-    [ProducesResponseType(typeof(PagedMoviesResponseDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Popular(
         [FromQuery] PagedMoviesRequestDto request,
         CancellationToken cancellationToken)
@@ -53,9 +49,6 @@ public class MoviesController : ControllerBase
 
     // Fetches full movie details by TMDB ID (custom model binder combines route ID and query language).
     [HttpGet("{tmdbMovieId:int}")]
-    [ProducesResponseType(typeof(MovieDetailsDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(
         [ModelBinder(BinderType = typeof(MovieRequestModelBinder))] MovieRequestDto request,
         CancellationToken cancellationToken)
@@ -70,9 +63,6 @@ public class MoviesController : ControllerBase
 
     // Fetches trailer and video metadata (including YouTube video keys) for a TMDB movie.
     [HttpGet("{tmdbMovieId:int}/videos")]
-    [ProducesResponseType(typeof(IReadOnlyList<MovieVideoDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetVideos(
         [ModelBinder(BinderType = typeof(MovieRequestModelBinder))] MovieRequestDto request,
         CancellationToken cancellationToken)

@@ -1,21 +1,18 @@
-using Auth.Core.DTOs.Responses;
-using Auth.Core.Entities;
-using Auth.Core.RepositoryContracts;
-using Auth.Core.ServiceContracts;
-using AutoMapper;
+using Movies.BLL.DTOs.Responses;
+using Movies.BLL.Entities;
+using Movies.BLL.RepositoryContracts;
+using Movies.BLL.ServiceContracts;
 
-namespace Auth.Core.Services;
+namespace Movies.BLL.Services;
 
 // Business logic for recording, listing, and clearing a user's trailer watch history.
 public class HistoryService : IHistoryService
 {
     private readonly IUserMoviesRepository _userMoviesRepository;
-    private readonly IMapper _mapper;
 
-    public HistoryService(IUserMoviesRepository userMoviesRepository, IMapper mapper)
+    public HistoryService(IUserMoviesRepository userMoviesRepository)
     {
         _userMoviesRepository = userMoviesRepository;
-        _mapper = mapper;
     }
 
     // Logs a new watch event for the user (unlike Watchlist, the same movie can be logged repeatedly).
@@ -24,16 +21,13 @@ public class HistoryService : IHistoryService
         int tmdbMovieId,
         CancellationToken cancellationToken = default)
     {
-        // Service-level safety checks protect callers that bypass HTTP controllers (such as unit tests).
+        // Guard against invalid caller arguments when invoked outside HTTP controllers.
         if (userId == Guid.Empty)
         {
             throw new ArgumentException("UserId cannot be empty.", nameof(userId));
         }
 
-        if (tmdbMovieId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(tmdbMovieId), "TMDB movie ID must be greater than zero.");
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tmdbMovieId);
 
         UserMovie entry = new()
         {
@@ -45,7 +39,7 @@ public class HistoryService : IHistoryService
         };
 
         UserMovie saved = await _userMoviesRepository.AddAsync(entry, cancellationToken);
-        return _mapper.Map<WatchHistoryItemResponseDto>(saved);
+        return MapToDto(saved);
     }
 
     // Returns all watch history entries for the user ordered newest-first.
@@ -63,7 +57,7 @@ public class HistoryService : IHistoryService
             UserMovieTypes.History,
             cancellationToken);
 
-        return _mapper.Map<IReadOnlyList<WatchHistoryItemResponseDto>>(entries);
+        return entries.Select(MapToDto).ToList();
     }
 
     // Removes all history entries for one movie belonging to the user.
@@ -77,10 +71,7 @@ public class HistoryService : IHistoryService
             throw new ArgumentException("UserId cannot be empty.", nameof(userId));
         }
 
-        if (tmdbMovieId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(tmdbMovieId), "TMDB movie ID must be greater than zero.");
-        }
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tmdbMovieId);
 
         int removedCount = await _userMoviesRepository.RemoveHistoryByMovieAsync(
             userId,
@@ -100,4 +91,12 @@ public class HistoryService : IHistoryService
 
         await _userMoviesRepository.ClearHistoryByUserIdAsync(userId, cancellationToken);
     }
+
+    // Throws explicitly instead of silently hiding missing WatchedAt timestamps.
+    private static WatchHistoryItemResponseDto MapToDto(UserMovie source) => new()
+    {
+        TmdbMovieId = source.TMDBMovieId,
+        WatchedAt = source.WatchedAt ?? throw new InvalidOperationException(
+            $"Watch history item '{source.Id}' has an unexpected null WatchedAt value.")
+    };
 }

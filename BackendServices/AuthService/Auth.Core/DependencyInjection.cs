@@ -38,8 +38,6 @@ public static class DependencyInjection
         // Uses ASP.NET Core Identity's salted PBKDF2 password hasher instead of custom hashing.
         services.AddScoped<IPasswordHasher<ApplicationUser>, PasswordHasher<ApplicationUser>>();
         services.AddScoped<IAuthService, Services.AuthService>();
-        services.AddScoped<IWatchlistService, WatchlistService>();
-        services.AddScoped<IHistoryService, HistoryService>();
         // Automatically finds and registers all FluentValidation validators in Auth.Core.
         services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
 

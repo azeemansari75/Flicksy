@@ -3,7 +3,7 @@ using Movies.BLL.DTOs.Requests;
 
 namespace Movies.BLL.Validators;
 
-// Rejects non-positive movie IDs before calling MoviesController.GetById or GetVideos.
+// Rejects non-positive movie IDs before route-bound movie actions execute.
 public class MovieRequestValidator : AbstractValidator<MovieRequestDto>
 {
     public MovieRequestValidator()

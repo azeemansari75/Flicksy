@@ -1,12 +1,12 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using Auth.Core.DTOs.Requests;
-using Auth.Core.DTOs.Responses;
-using Auth.Core.ServiceContracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Movies.API.Extensions;
+using Movies.API.ModelBinding;
+using Movies.BLL.DTOs.Requests;
+using Movies.BLL.DTOs.Responses;
+using Movies.BLL.ServiceContracts;
 
-namespace Auth.API.Controllers;
+namespace Movies.API.Controllers;
 
 // Manages the signed-in user's saved Watchlist movies; all endpoints require a valid JWT.
 [Route("api/watchlist")]
@@ -23,24 +23,14 @@ public class WatchlistController : ControllerBase
 
     // Adds a TMDB movie ID to the authenticated user's Watchlist.
     [HttpPost]
-    [ProducesResponseType(typeof(WatchlistItemResponseDto), StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> AddToWatchlist(
         [FromBody] AddToWatchlistRequestDto request,
         CancellationToken cancellationToken)
     {
         // Scope all database changes strictly to the user ID inside the verified JWT.
-        if (!TryGetAuthenticatedUserId(out Guid userId))
+        if (!User.TryGetUserId(out Guid userId))
         {
             return Unauthorized();
-        }
-
-        // Extra safety check alongside DataAnnotations [Range] validation before calling the service.
-        if (request.TmdbMovieId <= 0)
-        {
-            return BadRequest(new { message = "TMDB movie ID must be greater than zero." });
         }
 
         AddToWatchlistResult result = await _watchlistService.AddToWatchlistAsync(
@@ -64,11 +54,9 @@ public class WatchlistController : ControllerBase
 
     // Returns only the authenticated user's Watchlist items.
     [HttpGet]
-    [ProducesResponseType(typeof(IReadOnlyList<WatchlistItemResponseDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> GetWatchlist(CancellationToken cancellationToken)
     {
-        if (!TryGetAuthenticatedUserId(out Guid userId))
+        if (!User.TryGetUserId(out Guid userId))
         {
             return Unauthorized();
         }
@@ -79,40 +67,21 @@ public class WatchlistController : ControllerBase
 
     // Removes a movie from the authenticated user's Watchlist, or returns 404 if absent.
     [HttpDelete("{tmdbMovieId:int}")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> RemoveFromWatchlist(
-        int tmdbMovieId,
+        [ModelBinder(BinderType = typeof(MovieRequestModelBinder))] MovieRequestDto request,
         CancellationToken cancellationToken)
     {
-        if (!TryGetAuthenticatedUserId(out Guid userId))
+        if (!User.TryGetUserId(out Guid userId))
         {
             return Unauthorized();
         }
 
-        // Route parameters do not use a request DTO validator, so validate the ID manually here.
-        if (tmdbMovieId <= 0)
-        {
-            return BadRequest(new { message = "TMDB movie ID must be greater than zero." });
-        }
-
-        bool removed = await _watchlistService.RemoveFromWatchlistAsync(userId, tmdbMovieId, cancellationToken);
+        bool removed = await _watchlistService.RemoveFromWatchlistAsync(userId, request.TmdbMovieId, cancellationToken);
         if (!removed)
         {
             return NotFound(new { message = "Watchlist item not found." });
         }
 
         return NoContent();
-    }
-
-    // Check NameIdentifier first because ASP.NET Core remaps "sub" to it by default, with "sub" as fallback.
-    private bool TryGetAuthenticatedUserId(out Guid userId)
-    {
-        string? claimValue = User.FindFirstValue(ClaimTypes.NameIdentifier)
-            ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub);
-
-        return Guid.TryParse(claimValue, out userId) && userId != Guid.Empty;
     }
 }

@@ -13,7 +13,4 @@ public class ApplicationUser
     public string? PersonName { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-
-    // Navigation property linking this user to their Watchlist and History entries.
-    public ICollection<UserMovie> UserMovies { get; set; } = new List<UserMovie>();
 }

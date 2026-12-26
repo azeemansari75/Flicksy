@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Auth.Infrastructure.Context;
 
-// EF Core database session that connects Flicksy to SQL Server tables FlicksyUsers and FlicksyMovies.
+// EF Core database session that connects AuthService to the FlicksyUsers table.
 public class ApplicationDbContext : DbContext
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
@@ -13,12 +13,10 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<ApplicationUser> Users => Set<ApplicationUser>();
 
-    public DbSet<UserMovie> UserMovies => Set<UserMovie>();
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        // Automatically loads Fluent API table rules (ApplicationUserConfiguration, UserMovieConfiguration).
+        // Automatically loads Fluent API table rules (ApplicationUserConfiguration).
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }
 }

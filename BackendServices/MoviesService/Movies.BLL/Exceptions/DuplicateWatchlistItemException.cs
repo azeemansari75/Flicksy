@@ -1,4 +1,4 @@
-namespace Auth.Core.Exceptions;
+namespace Movies.BLL.Exceptions;
 
 // Domain exception thrown when SQL Server rejects adding the same movie twice to a user's Watchlist.
 public sealed class DuplicateWatchlistItemException : Exception

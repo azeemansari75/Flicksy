@@ -1,6 +1,6 @@
-using Auth.Core.Entities;
+using Movies.BLL.Entities;
 
-namespace Auth.Core.RepositoryContracts;
+namespace Movies.BLL.RepositoryContracts;
 
 // Abstracts database queries and persistence for Watchlist and History entries in FlicksyMovies.
 public interface IUserMoviesRepository

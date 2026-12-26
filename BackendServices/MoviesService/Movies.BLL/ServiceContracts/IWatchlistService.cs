@@ -1,6 +1,6 @@
-using Auth.Core.DTOs.Responses;
+using Movies.BLL.DTOs.Responses;
 
-namespace Auth.Core.ServiceContracts;
+namespace Movies.BLL.ServiceContracts;
 
 // Defines business operations for managing a user's saved Watchlist.
 public interface IWatchlistService

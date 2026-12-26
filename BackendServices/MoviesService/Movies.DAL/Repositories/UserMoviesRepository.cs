@@ -1,18 +1,18 @@
-using Auth.Core.Entities;
-using Auth.Core.Exceptions;
-using Auth.Core.RepositoryContracts;
-using Auth.Infrastructure.Context;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Movies.BLL.Entities;
+using Movies.BLL.Exceptions;
+using Movies.BLL.RepositoryContracts;
+using Movies.DAL.Context;
 
-namespace Auth.Infrastructure.Repositories;
+namespace Movies.DAL.Repositories;
 
 // Manages Watchlist and History rows in the FlicksyMovies table for a specific user.
 public class UserMoviesRepository : IUserMoviesRepository
 {
-    private readonly ApplicationDbContext _dbContext;
+    private readonly MoviesDbContext _dbContext;
 
-    public UserMoviesRepository(ApplicationDbContext dbContext)
+    public UserMoviesRepository(MoviesDbContext dbContext)
     {
         _dbContext = dbContext;
     }

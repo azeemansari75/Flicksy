@@ -40,6 +40,8 @@ public static class DependencyInjection
         });
 
         services.AddScoped<IMoviesService, Services.MoviesService>();
+        services.AddScoped<IWatchlistService, WatchlistService>();
+        services.AddScoped<IHistoryService, HistoryService>();
         // Automatically finds and registers all FluentValidation validators in Movies.BLL.
         services.AddValidatorsFromAssemblyContaining<SearchMoviesRequestValidator>();
 

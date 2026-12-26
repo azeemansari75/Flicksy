@@ -1,4 +1,4 @@
-namespace Auth.Core.DTOs.Responses;
+namespace Movies.BLL.DTOs.Responses;
 
 // Represents the outcome of adding a movie to the watchlist (success or duplicate conflict).
 public class AddToWatchlistResult

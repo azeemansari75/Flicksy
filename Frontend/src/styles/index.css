@@ -33,6 +33,12 @@
     outline: 2px solid var(--color-flicksy-red);
     outline-offset: 2px;
   }
+
+  /* Hide Edge/IE native reveal icon only on LoginPage so Flicksy's custom eye toggle is shown once. */
+  #login-password::-ms-reveal,
+  #login-password::-ms-clear {
+    display: none;
+  }
 }
 
 @layer utilities {

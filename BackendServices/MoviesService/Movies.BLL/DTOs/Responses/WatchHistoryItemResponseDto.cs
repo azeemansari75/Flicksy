@@ -1,4 +1,4 @@
-namespace Auth.Core.DTOs.Responses;
+namespace Movies.BLL.DTOs.Responses;
 
 public class WatchHistoryItemResponseDto
 {

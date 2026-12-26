@@ -37,10 +37,8 @@ public class TmdbService : ITmdbService
         string? language = null,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(query))
-        {
-            throw new ArgumentException("Search query cannot be empty.", nameof(query));
-        }
+        // Guard against null or blank search strings before calling the external TMDB API directly.
+        ArgumentException.ThrowIfNullOrWhiteSpace(query);
 
         Dictionary<string, string?> queryParams = BuildPagedQueryParams(page, language);
         queryParams["query"] = query.Trim();
@@ -84,10 +82,8 @@ public class TmdbService : ITmdbService
 
     private static Dictionary<string, string?> BuildMovieQueryParams(int tmdbMovieId, string? language)
     {
-        if (tmdbMovieId <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(tmdbMovieId), "TMDB movie ID must be greater than zero.");
-        }
+        // Guard against non-positive movie IDs before calling TMDB outside HTTP validation.
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tmdbMovieId);
 
         Dictionary<string, string?> queryParams = new();
         if (!string.IsNullOrWhiteSpace(language))

@@ -13,6 +13,18 @@ export function setAuthUnauthorizedHandler(
   unauthorizedListener = listener;
 }
 
+export function notifyAuthUnauthorized(): void {
+  clearStoredSession();
+  if (unauthorizedListener && !isNotifyingUnauthorized) {
+    isNotifyingUnauthorized = true;
+    try {
+      unauthorizedListener();
+    } finally {
+      isNotifyingUnauthorized = false;
+    }
+  }
+}
+
 const PUBLIC_AUTH_PATHS = ['/api/auth/login', '/api/auth/register'];
 
 function isPublicAuthEndpoint(url: string | undefined): boolean {
@@ -55,15 +67,7 @@ authApiClient.interceptors.response.use(
       error.response?.status === 401 &&
       !isPublicAuthEndpoint(error.config?.url)
     ) {
-      clearStoredSession();
-      if (unauthorizedListener && !isNotifyingUnauthorized) {
-        isNotifyingUnauthorized = true;
-        try {
-          unauthorizedListener();
-        } finally {
-          isNotifyingUnauthorized = false;
-        }
-      }
+      notifyAuthUnauthorized();
     }
 
     return Promise.reject(error);

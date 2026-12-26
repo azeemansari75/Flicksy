@@ -24,7 +24,6 @@ public static class DependencyInjection
             options.UseSqlServer(connectionString));
 
         services.AddScoped<IUsersRepository, UsersRepository>();
-        services.AddScoped<IUserMoviesRepository, UserMoviesRepository>();
 
         return services;
     }
