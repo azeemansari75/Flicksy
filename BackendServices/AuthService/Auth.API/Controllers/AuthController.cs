@@ -4,6 +4,7 @@ using Auth.Core.DTOs.Responses;
 using Auth.Core.ServiceContracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Auth.API.Controllers;
 
@@ -21,6 +22,7 @@ public class AuthController : ControllerBase
     }
 
     // Creates a new user account and returns 201 Created, 400 Bad Request, or 409 Conflict.
+    [EnableRateLimiting("AuthRegisterPolicy")]
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequestDto request, CancellationToken cancellationToken)
     {
@@ -42,6 +44,7 @@ public class AuthController : ControllerBase
     }
 
     // Checks email and password and returns a signed JWT access token on success.
+    [EnableRateLimiting("AuthLoginPolicy")]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequestDto request, CancellationToken cancellationToken)
     {

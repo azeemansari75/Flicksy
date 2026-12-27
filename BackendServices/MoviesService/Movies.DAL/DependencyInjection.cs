@@ -19,9 +19,14 @@ public static class DependencyInjection
             throw new InvalidOperationException("Connection string 'DbConnection' is not configured.");
         }
 
-        // Register MoviesDbContext as scoped (one database context per HTTP request).
+        // Register MoviesDbContext as scoped (one database context per HTTP request)
+        // with SQL Server transient failure retries for managed/cloud database resilience.
         services.AddDbContext<MoviesDbContext>(options =>
-            options.UseSqlServer(connectionString));
+            options.UseSqlServer(connectionString, sqlOptions =>
+                sqlOptions.EnableRetryOnFailure(
+                    maxRetryCount: 5,
+                    maxRetryDelay: TimeSpan.FromSeconds(15),
+                    errorNumbersToAdd: null)));
 
         services.AddScoped<IUserMoviesRepository, UserMoviesRepository>();
 

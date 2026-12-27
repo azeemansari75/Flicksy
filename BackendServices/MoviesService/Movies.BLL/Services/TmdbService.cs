@@ -236,7 +236,10 @@ public class TmdbService : ITmdbService
             }
             catch (Exception ex) when (ex is JsonException or NotSupportedException)
             {
-                _logger.LogError(ex, "Failed to deserialize TMDB JSON response for {Endpoint}.", relativeEndpoint);
+                _logger.LogError(
+                    "Failed to deserialize TMDB JSON response for {Endpoint}. ExceptionType={ExceptionType}",
+                    relativeEndpoint,
+                    ex.GetType().Name);
                 throw new TmdbApiException(
                     TmdbErrorKind.DeserializationError,
                     "Failed to deserialize response from TMDB.",

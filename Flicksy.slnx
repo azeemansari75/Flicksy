@@ -10,7 +10,13 @@
     <Project Path="BackendServices/MoviesService/Movies.BLL/Movies.BLL.csproj" />
     <Project Path="BackendServices/MoviesService/Movies.DAL/Movies.DAL.csproj" />
   </Folder>
-  <Folder Name="/Documentation/" />
+  <Folder Name="/Documentation/">
+    <File Path="Documentation/APIReference.md" />
+    <File Path="Documentation/DatabaseDesign.md" />
+    <File Path="Documentation/DevelopmentSetup.md" />
+    <File Path="Documentation/README.md" />
+    <File Path="Documentation/SystemArchitecture.md" />
+  </Folder>
   <Project Path="Frontend/Frontend.esproj">
     <Build />
     <Deploy />

@@ -1,0 +1,72 @@
+name: Flicksy CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (.NET 11)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 11
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Restore Auth.API
+        run: dotnet restore BackendServices/AuthService/Auth.API/Auth.API.csproj
+
+      - name: Build Auth.API (Release)
+        run: dotnet build BackendServices/AuthService/Auth.API/Auth.API.csproj --configuration Release --no-restore
+
+      - name: Restore Movies.API
+        run: dotnet restore BackendServices/MoviesService/Movies.API/Movies.API.csproj
+
+      - name: Build Movies.API (Release)
+        run: dotnet build BackendServices/MoviesService/Movies.API/Movies.API.csproj --configuration Release --no-restore
+
+  frontend:
+    name: Frontend (React + Vite)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+          cache: 'npm'
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Production build
+        env:
+          VITE_AUTH_API_BASE_URL: https://auth.ci.invalid
+          VITE_MOVIES_API_BASE_URL: https://movies.ci.invalid
+        run: npm run build

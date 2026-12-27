@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Movies.API.ModelBinding;
 using Movies.BLL.DTOs;
 using Movies.BLL.DTOs.Requests;
@@ -9,6 +10,7 @@ namespace Movies.API.Controllers;
 // Exposes public read-only movie discovery, details, search, and trailer endpoints.
 [Route("api/movies")]
 [ApiController]
+[EnableRateLimiting("PublicMoviesPolicy")]
 public class MoviesController : ControllerBase
 {
     private readonly IMoviesService _moviesService;
